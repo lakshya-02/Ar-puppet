@@ -313,7 +313,7 @@ try {
   for (const [name, text] of [
     ['NotFoundError', 'No camera found'],
     ['NotReadableError', 'Camera unavailable'],
-    ['OverconstrainedError', 'Rear camera unavailable'],
+    ['OverconstrainedError', 'Selected camera unavailable'],
   ]) {
     await page.evaluate((name) => {
       navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('', name))

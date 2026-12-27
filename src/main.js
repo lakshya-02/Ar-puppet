@@ -16,7 +16,7 @@ import { Quality } from './quality.js'
 const quality = new Quality()
 import { AudioEngine, Guitar } from './music.js'
 import { createPuppet } from './puppet.js'
-import { fingers, parts, colors, remap, project, controls, clamp } from './tracking.js'
+import { fingers, parts, colors, remap, project, controls, clamp, followAmount } from './tracking.js'
 
 import { characters, perform, recognize, cue } from './performance.js'
 import { Springs, settings, presets, ranges } from './physics.js'
@@ -286,11 +286,13 @@ function prepare(p, w, h, now) {
     schedule()
   } else {
     p.alpha = 1
-    const t = 1 - Math.exp(-16 / (4 + p.smoothing * 0.85))
+    const dt = dynamics.last === null ? 16 : clamp(now - dynamics.last, 1, 50)
     p.dots = p.dots.map((pt, i) => {
       const dx = p.target[i].x - pt.x,
         dy = p.target[i].y - pt.y
-      if (Math.hypot(dx, dy) < 0.001) return p.target[i]
+      const distance = Math.hypot(dx, dy)
+      if (distance < 0.001) return p.target[i]
+      const t = followAmount(dt, p.smoothing / 100, distance)
       schedule()
       return { x: pt.x + dx * t, y: pt.y + dy * t }
     })
@@ -1018,6 +1020,7 @@ mirror.oninput = () => {
   refresh()
 }
 cameraSource.onchange = () => {
+  if (cameraSource.disabled) return
   preferredDeviceId = cameraSource.value
   if (!session || !preferredDeviceId || preferredDeviceId === session.id) return
   const previous = session
@@ -1042,6 +1045,7 @@ function stopAudio() {
 function stop(error) {
   stopAudio()
   disconnect()
+  cameraSource.disabled = false
   $('#debug').checked = false
   $('#debug').onchange()
   for (const player of players) player.assist = 'Manual'
@@ -1104,6 +1108,7 @@ async function start(previous = null, recovering = null, deviceId = null, side =
     return message('Camera access requires HTTPS or localhost and a supported browser.')
   const current = {}
   session = current
+  cameraSource.disabled = true
   clearHands()
   message()
   if (!previous && !recovering && cast.some((p) => p.character === 'Guitarist')) soundOn()
@@ -1155,6 +1160,7 @@ async function start(previous = null, recovering = null, deviceId = null, side =
           )
           cameraSource.value = current.id || ''
           cameraSource.hidden = current.devices.length < 2
+          cameraSource.disabled = false
           flip.hidden = !available
           flip.title = current.next === 'user' ? 'Switch to front camera' : 'Switch to rear camera'
           flip.setAttribute('aria-label', flip.title)

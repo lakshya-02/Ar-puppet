@@ -73,6 +73,13 @@ export function controls(local, neutral, mapping, sensitivity) {
   return motion
 }
 
+// Reduce lag on deliberate movement without passing small tracking errors through.
+export function followAmount(dt, smoothing, palmDistance) {
+  const motion = clamp((palmDistance - 0.04) / 0.16, 0, 1)
+  const tau = 6 + (smoothing * 85) / (1 + 3 * motion)
+  return 1 - Math.exp(-dt / tau)
+}
+
 export class Tracker {
   pose = null
   neutral = null
@@ -108,8 +115,8 @@ export class Tracker {
     } else {
       if (!this.tracking || now - this.lastSeen > 150) this.recovering = true
       const dt = clamp(now - this.lastSeen, 1, 50)
-      const tau = this.recovering ? 95 : 6 + smoothing * 85
-      const t = 1 - Math.exp(-dt / tau)
+      const recovery = this.recovering ? 1 - Math.exp(-dt / 95) : null
+      const t = recovery ?? followAmount(dt, smoothing, distance(prev, next) / next.scale)
       const delta = next.angle - prev.angle
       this.pose = {
         ...next,
@@ -117,10 +124,11 @@ export class Tracker {
         y: mix(prev.y, next.y, t),
         scale: mix(prev.scale, next.scale, t),
         angle: prev.angle + Math.atan2(Math.sin(delta), Math.cos(delta)) * t,
-        local: next.local.map((p, i) => ({
-          x: mix(prev.local[i].x, p.x, t),
-          y: mix(prev.local[i].y, p.y, t),
-        })),
+        local: next.local.map((p, i) => {
+          const from = prev.local[i]
+          const amount = recovery ?? followAmount(dt, smoothing, distance(from, p))
+          return { x: mix(from.x, p.x, amount), y: mix(from.y, p.y, amount) }
+        }),
       }
       if (distance(this.pose, next) < next.scale * 0.1) this.recovering = false
     }

@@ -46,54 +46,32 @@ async function check(type) {
     await inspect('landing-light')
     assert.equal(await $('video').count(), 1)
     assert.equal(await $('footer a[href="http://lakshya02.in"]').innerText(), 'Contact me')
-    assert.equal(await $('video').getAttribute('controls'), null)
-    assert.equal(await $('video').getAttribute('muted'), '')
-    assert.equal(await $('video').getAttribute('loop'), '')
-    assert.equal(await $('video').getAttribute('autoplay'), null)
+    const video = $('video')
+    assert.deepEqual(await video.evaluate((v) => [v.controls, v.paused, v.autoplay, v.loop, v.muted]), [
+      true,
+      true,
+      false,
+      false,
+      false,
+    ])
     assert.equal(await $('details').count(), 1)
-    assert.equal(await $('#actor').innerText(), 'Street Star')
-    const figureBox = await $('figure').boundingBox()
+    assert.equal(await $('h1').textContent(), 'What is Puppet Studio?')
     const copyBox = await $('.copy').boundingBox()
-    const demoBox = await $('#demo').boundingBox()
-    const demoVideoBox = await $('video').boundingBox()
-    const demoCopyBox = await $('.demo-copy').boundingBox()
-    assert.ok(
-      copyBox.x + copyBox.width < figureBox.x,
-      'character preview should appear right of intro copy',
-    )
-    assert.ok(
-      demoBox.y >= (await p.evaluate(() => innerHeight)) - 2,
-      'demo video should begin below the initial desktop viewport',
-    )
-    assert.ok(
-      demoVideoBox.x + demoVideoBox.width < demoCopyBox.x,
-      'demo video should appear left of the walkthrough copy',
-    )
-    await $('video').scrollIntoViewIfNeeded()
-    await p.waitForFunction(() => !document.querySelector('#demo-video').paused)
-    assert.equal(await $('video').evaluate((video) => video.muted), true)
-    assert.deepEqual(
-      await $('video').evaluate((video) => [video.videoWidth, video.videoHeight]),
-      [1280, 720],
-      'demo video should use the new landscape source dimensions',
-    )
-    assert.equal(await $('#demo-sound').getAttribute('aria-pressed'), 'false')
-    await $('#demo-sound').click()
-    await p.waitForFunction(() => !document.querySelector('#demo-video').muted)
-    assert.equal(await $('#demo-sound').getAttribute('aria-pressed'), 'true')
-    await $('#demo-sound').click()
-    await p.waitForFunction(() => document.querySelector('#demo-video').muted)
-    assert.equal(await $('#demo-sound').getAttribute('aria-pressed'), 'false')
-    await $('#demo-toggle').click()
-    await p.waitForFunction(() => document.querySelector('#demo-video').paused)
-    await $('#demo-toggle').click()
-    await p.waitForFunction(() => !document.querySelector('#demo-video').paused)
-    await p.evaluate(() => window.scrollTo(0, 0))
-    await p.waitForFunction(() => document.querySelector('#demo-video').paused)
-    await p.getByLabel('Next character').click()
-    await p.getByText('Kathputli', { exact: true }).waitFor()
-    await p.getByLabel('Previous character').click()
-    await p.getByText('Street Star', { exact: true }).waitFor()
+    const videoBox = await video.boundingBox()
+    assert.ok(videoBox.x + videoBox.width < copyBox.x)
+    assert.ok(videoBox.y + videoBox.height < 768)
+    assert.ok(Math.abs(videoBox.width / videoBox.height - 16 / 9) < 0.01)
+    if (chrome) {
+      await video.evaluate(async (v) => {
+        v.textTracks[0].mode = 'showing'
+        await v.play()
+      })
+      await p.waitForFunction(() => {
+        const v = document.querySelector('video')
+        return v.currentTime > 0.1 && v.textTracks[0].cues?.length > 0
+      })
+      await video.evaluate((v) => v.pause())
+    }
     await $('#privacy summary').click()
     assert.equal(await $('#privacy').getAttribute('open'), '')
     await $('#privacy summary').click()
@@ -102,19 +80,9 @@ async function check(type) {
     await p.setViewportSize({ width: 390, height: 844 })
     await inspect('landing-mobile', false)
     const mobileCopyBox = await $('.copy').boundingBox()
-    const mobileFigureBox = await $('figure').boundingBox()
-    const mobileDemoBox = await $('#demo').boundingBox()
-    const mobileDemoVideoBox = await $('video').boundingBox()
-    const mobileDemoCopyBox = await $('.demo-copy').boundingBox()
-    assert.ok(
-      mobileCopyBox.y < mobileFigureBox.y,
-      'mobile layout should stack the text before the model',
-    )
-    assert.ok(mobileDemoBox.y > mobileFigureBox.y, 'mobile demo should follow the hero model')
-    assert.ok(
-      mobileDemoVideoBox.y < mobileDemoCopyBox.y,
-      'mobile demo should stack the video before its walkthrough copy',
-    )
+    const mobileVideoBox = await video.boundingBox()
+    assert.ok(mobileVideoBox.y + mobileVideoBox.height < mobileCopyBox.y)
+    assert.ok(Math.abs(mobileVideoBox.width / mobileVideoBox.height - 16 / 9) < 0.01)
     await $('#launch').focus()
     await p.keyboard.press('Enter')
     await p.waitForURL('**/studio.html')

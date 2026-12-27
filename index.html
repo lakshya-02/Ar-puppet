@@ -39,98 +39,32 @@
       </nav>
     </header>
     <main>
-      <section class="poster" aria-label="Introduction">
+      <section class="poster" id="demo" aria-labelledby="intro-title">
+        <video
+          id="demo-video"
+          controls
+          playsinline
+          preload="metadata"
+          width="1280"
+          height="720"
+          poster="/demo-poster.jpg"
+          aria-label="How to pose, animate and record a puppet"
+        >
+          <source src="/demo.mp4" type="video/mp4" />
+          <track kind="captions" src="/demo.vtt" srclang="en" label="English" />
+          <a href="/demo.mp4">Download the narrated demo</a>
+        </video>
         <div class="copy">
           <h1 id="intro-title">What is <em>Puppet Studio?</em></h1>
           <p>
-            Make animated stories without complex animation software. Move a character with hand
-            gestures, capture poses, and let smooth transitions connect them. Preview and record a clean
-            video in your browser.
+            Turn hand gestures into animated stories. Capture poses as snapshots and Puppet Studio
+            automatically animates the transitions. Preview your story and record a clean video in your
+            browser.
           </p>
           <a class="primary" id="launch" href="/studio.html"
             >Launch Studio
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7" /></svg
           ></a>
-        </div>
-        <figure aria-label="Character preview">
-          <div class="bill">
-            <span aria-hidden="true"></span
-            ><img
-              id="portrait"
-              width="870"
-              height="1030"
-              src="/cast-0.png"
-              alt="Street Star in sunglasses, suspended from five fingertip controls"
-              fetchpriority="high"
-            />
-          </div>
-          <figcaption>
-            <button aria-label="Previous character">←</button
-            ><span aria-live="polite"
-              ><b id="actor">Street Star</b><small id="counter">01 / 06</small></span
-            ><button aria-label="Next character">→</button>
-          </figcaption>
-        </figure>
-      </section>
-      <section id="demo" aria-labelledby="demo-title">
-        <div class="demo-media">
-          <video
-            id="demo-video"
-            muted
-            loop
-            playsinline
-            preload="none"
-            width="1280"
-            height="720"
-            poster="/demo-poster.jpg"
-            aria-label="AI-generated puppet animation with hand controls on a theatre stage"
-          >
-            <source src="/demo.mp4" type="video/mp4" />
-            <a href="/demo.mp4">Download the walkthrough video</a>
-          </video>
-          <div class="demo-controls" role="group" aria-label="Video controls">
-            <button class="demo-toggle" id="demo-toggle" type="button" aria-label="Play video preview">
-              Play preview
-            </button>
-            <button
-              class="demo-toggle"
-              id="demo-sound"
-              type="button"
-              aria-label="Turn video sound on"
-              aria-pressed="false"
-            >
-              Sound off
-            </button>
-          </div>
-        </div>
-        <div class="demo-copy">
-          <h2 id="demo-title">What you can do</h2>
-          <p class="demo-intro">
-            Direct a character, build a short sequence, then record a clean take—all in your browser.
-          </p>
-          <ol class="demo-points">
-            <li>
-              <h3>Move characters with your hands</h3>
-              <p>
-                Use one or two tracked hands to control a puppet. Choose a character and tune its
-                movement and physics.
-              </p>
-            </li>
-            <li>
-              <h3>Build motion from poses</h3>
-              <p>
-                Capture a pose, change the character's position, and set a transition. Play or scrub
-                through the keyframes.
-              </p>
-            </li>
-            <li>
-              <h3>Stage and record a story</h3>
-              <p>
-                Set a Theatre scene or add music, hide editing strings in clean preview, and record the
-                finished animation.
-              </p>
-            </li>
-          </ol>
         </div>
       </section>
       <section aria-label="Privacy information">
@@ -156,6 +90,5 @@
       ><a href="http://lakshya02.in">Contact me</a
       ><a href="https://github.com/lakshya-02/AR-Puppet">GitHub ↗</a>
     </footer>
-    <script type="module" src="/src/home.js"></script>
   </body>
 </html>

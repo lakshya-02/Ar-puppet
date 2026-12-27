@@ -73,6 +73,21 @@ test('cover crop aligns all markers for both mirror settings and aspect ratios',
       })
     }
 })
+test('a quick palm and finger move responds in one frame without amplifying adjacent jitter', () => {
+  const tracker = new Tracker()
+  const start = read(hand())
+  tracker.update(start, 0, 0.35)
+  const points = hand(30)
+  points[8].y += 0.06
+  points[12].y += 0.003
+  const goal = read(points)
+  tracker.update(goal, 33, 0.35)
+  const progress = (i) =>
+    (tracker.pose.local[i].y - start.local[i].y) / (goal.local[i].y - start.local[i].y)
+  assert.ok(tracker.pose.x - start.x > 27)
+  assert.ok(progress(1) > 0.9)
+  assert.ok(progress(2) > 0.5 && progress(2) < 0.65)
+})
 test('loss holds, fades, and blends a short reacquisition even with smoothing off', () => {
   const t = new Tracker()
   t.update(read(hand()), 0, 0)
