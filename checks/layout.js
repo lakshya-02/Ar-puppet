@@ -42,212 +42,47 @@ async function check(type) {
       )
       if (issues.length) violations.push([label, issues])
     }
-    // Freeze the automatic carousel while asserting and exercising its initial cast.
-    await p.emulateMedia({ reducedMotion: 'reduce' })
     await p.goto(server.resolvedUrls.local[0])
     await inspect('landing-light')
-    assert.deepEqual(await $('.demo-points h3').allTextContents(), [
-      'Music',
-      'Solo',
-      'Duo Tablet & desktop',
-      'Robot Upcoming',
-    ])
-    assert.equal(await $('.mode-upcoming').innerText(), 'Upcoming')
-    assert.equal(await $('.mode-device').innerText(), 'Tablet & desktop')
-    assert.match(await $('.demo-points li').last().innerText(), /Planned:/)
-    await p.getByRole('heading', { name: 'Four ways to play', exact: true }).waitFor()
-    assert.match(await $('.demo-intro').innerText(), /AI-generated concept preview/)
-    assert.match(await $('.demo-workflow').innerText(), /without a camera.*locally/)
-    const lightPalette = await p.evaluate(() => ({
-      page: getComputedStyle(document.documentElement).backgroundColor,
-      surface: getComputedStyle(document.querySelector('#demo')).backgroundColor,
-      text: getComputedStyle(document.querySelector('.copy p')).color,
-      heading: getComputedStyle(document.querySelector('h1')).fontFamily,
-    }))
-    assert.notEqual(
-      lightPalette.page,
-      lightPalette.surface,
-      'light background and walkthrough surface must differ',
-    )
-    function luminance(color) {
-      const channels = color
-        .match(/\d+(?:\.\d+)?/g)
-        .slice(0, 3)
-        .map(Number)
-      const linear = channels.map((n) => {
-        const x = n / 255
-        return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
-      })
-      return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722
-    }
-    const contrast = (a, b) => {
-      const x = luminance(a),
-        y = luminance(b)
-      return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
-    }
-    assert.ok(contrast(lightPalette.text, lightPalette.page) >= 4.5)
-    assert.ok(contrast(lightPalette.text, lightPalette.surface) >= 4.5)
-    const compactPrivacy = async () => {
-      const details = await $('#privacy').boundingBox()
-      const footer = await $('footer').boundingBox()
-      const demo = await $('#demo').boundingBox()
-      const footerGap = footer.y - (details.y + details.height)
-      const privacyGap = details.y - (demo.y + demo.height)
-      assert.ok(footerGap >= 14 && footerGap <= 24, 'privacy footer needs a compact gap')
-      assert.ok(privacyGap >= 16 && privacyGap <= 28, 'privacy needs breathing room below modes')
-      const headings = await p.evaluate(() =>
-        ['#demo h2', '#privacy h2'].map((selector) => {
-          const style = getComputedStyle(document.querySelector(selector))
-          return [style.fontFamily, style.fontStyle]
-        }),
-      )
-      assert.deepEqual(headings[0], headings[1])
-      assert.equal(headings[0][1], 'italic')
-    }
-    await compactPrivacy()
-    const footerLinks = await $('.footer-links a').allTextContents()
-    assert.deepEqual(footerLinks, ['Launch Studio ↗', 'Contact me ↗', 'GitHub ↗'])
     assert.equal(await $('video').count(), 1)
-    assert.equal(await $('footer a[href="http://lakshya02.in"]').innerText(), 'Contact me ↗')
-    assert.equal(await $('video').getAttribute('controls'), null)
-    assert.equal(await $('video').getAttribute('muted'), null)
-    assert.equal(await $('video').getAttribute('loop'), null)
-    assert.equal(await $('video').getAttribute('autoplay'), null)
-    assert.equal(await $('video').getAttribute('poster'), null)
+    assert.equal(await $('footer a[href="http://lakshya02.in"]').innerText(), 'Contact me')
+    const video = $('video')
+    assert.deepEqual(await video.evaluate((v) => [v.controls, v.paused, v.autoplay, v.loop, v.muted]), [
+      true,
+      true,
+      false,
+      false,
+      false,
+    ])
     assert.equal(await $('details').count(), 1)
-    assert.equal(await $('#actor').innerText(), 'Street Star')
-    await p.getByLabel('Next character').click()
-    await p.getByText('Kathputli', { exact: true }).waitFor()
-    await p.getByLabel('Previous character').click()
-    await p.getByText('Street Star', { exact: true }).waitFor()
-    await p.getByLabel('Previous character').click()
-    await p.getByText('Guitarist', { exact: true }).waitFor()
-    assert.equal(await $('#counter').innerText(), '04 / 04')
-    await p.getByLabel('Next character').click()
-    await p.getByText('Street Star', { exact: true }).waitFor()
-    await p.emulateMedia({ reducedMotion: 'no-preference' })
-    const figureBox = await $('figure').boundingBox()
+    assert.equal(await $('h1').textContent(), 'What is Puppet Studio?')
     const copyBox = await $('.copy').boundingBox()
-    const demoBox = await $('#demo').boundingBox()
-    const demoVideoBox = await $('video').boundingBox()
-    const demoCopyBox = await $('.demo-copy').boundingBox()
-    assert.ok(
-      copyBox.x + copyBox.width < figureBox.x,
-      'character preview should appear right of intro copy',
-    )
-    assert.ok(
-      demoBox.y >= (await p.evaluate(() => innerHeight)) - 2,
-      'demo video should begin below the initial desktop viewport',
-    )
-    assert.ok(
-      demoCopyBox.x - (demoVideoBox.x + demoVideoBox.width) >= 32,
-      'demo video should appear left of the walkthrough copy',
-    )
-    await $('video').scrollIntoViewIfNeeded()
-    await p.waitForFunction(() => !document.querySelector('#demo-video').paused)
-    const media = await $('video').evaluate((video) => ({
-      width: video.videoWidth,
-      height: video.videoHeight,
-      path: new URL(video.currentSrc).pathname,
-    }))
-    assert.equal(media.path, '/demo.mp4')
-    assert.ok(media.width > 0 && media.height > 0)
-    assert.ok(Math.abs(media.width / media.height - 16 / 9) < 0.02)
-    // Windows WebKit can report the initially scaled decoder size, not encoded pixels.
-    // Verify exact encoded dimensions on engines that report them, and landscape playback on all.
-    if (type !== webkit) assert.deepEqual([media.width, media.height], [1280, 720])
-    assert.equal(await $('#demo-sound, #demo-toggle, .demo-controls').count(), 0)
-    assert.equal(await $('#demo-playback').count(), 1)
-    assert.equal(await $('video').evaluate((video) => video.volume), 0.5)
-    // A real site interaction must enable audio even when autoplay was blocked.
-    await $('#demo-title').click()
-    await p.waitForFunction(() => !document.querySelector('#demo-video').muted)
-    // The unobtrusive keyboard controls still allow stopping sound and motion.
-    await $('video').focus()
-    await p.keyboard.press('m')
-    await p.waitForFunction(() => document.querySelector('#demo-video').muted)
-    await p.keyboard.press('m')
-    await p.waitForFunction(() => !document.querySelector('#demo-video').muted)
-    await $('#demo-playback').click()
-    await p.waitForFunction(() => document.querySelector('#demo-video').paused)
-    await $('#demo-playback').click()
-    await p.waitForFunction(() => !document.querySelector('#demo-video').paused)
-    await p.evaluate(() => window.scrollTo(0, 0))
-    await p.waitForFunction(() => document.querySelector('#demo-video').paused)
-    await $('video').scrollIntoViewIfNeeded()
-    await p.waitForFunction(() => !document.querySelector('#demo-video').paused)
-    // Respect reduced-motion preference but permit an explicit play request.
-    await p.emulateMedia({ reducedMotion: 'reduce' })
-    await p.waitForFunction(() => document.querySelector('#demo-video').paused)
-    await $('video').focus()
-    await p.keyboard.press('Space')
-    await p.waitForFunction(() => !document.querySelector('#demo-video').paused)
-    await p.emulateMedia({ reducedMotion: 'no-preference' })
-    await $('video').evaluate((video) => {
-      video.currentTime = video.duration - 0.03
-    })
-    await p.waitForFunction(() => document.querySelector('#demo-video').ended)
-    await p.getByLabel('Replay video').waitFor()
-    await $('#demo-title').click()
-    assert.equal(await $('video').evaluate((video) => video.ended), true)
-    await $('#demo-playback').click()
-    await p.waitForFunction(() => !document.querySelector('#demo-video').paused)
+    const videoBox = await video.boundingBox()
+    assert.ok(videoBox.x + videoBox.width < copyBox.x)
+    assert.ok(videoBox.y + videoBox.height < 768)
+    assert.ok(Math.abs(videoBox.width / videoBox.height - 16 / 9) < 0.01)
+    if (chrome) {
+      await video.evaluate(async (v) => {
+        v.textTracks[0].mode = 'showing'
+        await v.play()
+      })
+      await p.waitForFunction(() => {
+        const v = document.querySelector('video')
+        return v.currentTime > 0.1 && v.textTracks[0].cues?.length > 0
+      })
+      await video.evaluate((v) => v.pause())
+    }
     await $('#privacy summary').click()
     assert.equal(await $('#privacy').getAttribute('open'), '')
     await $('#privacy summary').click()
     await $('#theme').click()
     await inspect('landing-dark')
-    const darkPalette = await p.evaluate(() => ({
-      page: getComputedStyle(document.documentElement).backgroundColor,
-      heading: getComputedStyle(document.querySelector('h1')).fontFamily,
-    }))
-    assert.equal(darkPalette.page, 'rgb(0, 0, 0)', 'dark background must remain black')
-    assert.equal(darkPalette.heading, lightPalette.heading)
     await p.setViewportSize({ width: 390, height: 844 })
-    await inspect('landing-mobile')
-    assert.equal(
-      await $('.demo-points').evaluate(
-        (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
-      ),
-      1,
-    )
-    await compactPrivacy()
-    // Real title glyphs must remain opaque independently of the glint layer,
-    // with all italic punctuation visible even on narrow phone viewports.
-    for (const width of [320, 360, 390]) {
-      await p.setViewportSize({ width, height: 844 })
-      const title = await p.evaluate(() => {
-        const parts = [...document.querySelectorAll('#intro-title .title-base')]
-        return {
-          text: parts.map((part) => part.textContent).join(' '),
-          opaque: parts.every(
-            (part) => getComputedStyle(part).webkitTextFillColor !== 'rgba(0, 0, 0, 0)',
-          ),
-          contained: parts.every((part) => {
-            const range = document.createRange()
-            range.selectNodeContents(part)
-            return [...range.getClientRects()].every((r) => r.left >= 0 && r.right <= innerWidth)
-          }),
-        }
-      })
-      assert.equal(title.text, 'What is Puppet Studio?')
-      assert.ok(title.opaque && title.contained, `hero title clips at ${width}px`)
-      await p.getByRole('heading', { name: 'What is Puppet Studio?', exact: true }).waitFor()
-    }
+    await inspect('landing-mobile', false)
     const mobileCopyBox = await $('.copy').boundingBox()
-    const mobileFigureBox = await $('figure').boundingBox()
-    const mobileDemoBox = await $('#demo').boundingBox()
-    const mobileDemoVideoBox = await $('video').boundingBox()
-    const mobileDemoCopyBox = await $('.demo-copy').boundingBox()
-    assert.ok(
-      mobileCopyBox.y < mobileFigureBox.y,
-      'mobile layout should stack the text before the model',
-    )
-    assert.ok(mobileDemoBox.y > mobileFigureBox.y, 'mobile demo should follow the hero model')
-    assert.ok(
-      mobileDemoVideoBox.y < mobileDemoCopyBox.y,
-      'mobile demo should stack the video before its walkthrough copy',
-    )
+    const mobileVideoBox = await video.boundingBox()
+    assert.ok(mobileVideoBox.y + mobileVideoBox.height < mobileCopyBox.y)
+    assert.ok(Math.abs(mobileVideoBox.width / mobileVideoBox.height - 16 / 9) < 0.01)
     await $('#launch').focus()
     await p.keyboard.press('Enter')
     await p.waitForURL('**/studio.html')

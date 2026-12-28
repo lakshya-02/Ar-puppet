@@ -59,7 +59,7 @@ test('large finger steps and palm motion respond promptly without accelerating u
     const originalAlpha = 1 - Math.exp(-interval / (6 + 0.35 * 85))
     const fast = (tracker.pose.local[2].x - neutral.local[2].x) / 0.42
     assert.ok(fast > originalAlpha, 'adaptive finger follows first observation faster')
-    assert.ok(fast >= 1 - Math.exp(-interval / 18), 'sub-18ms effective time constant')
+    assert.ok(fast >= 1 - Math.exp(-interval / 15), 'sub-15ms effective time constant')
     near((tracker.pose.x - neutral.x) / (neutral.scale * 0.4), fast)
     near((tracker.pose.local[1].x - neutral.local[1].x) / 0.013, originalAlpha)
     tracker.update(neutral, interval * 2, 0.35)

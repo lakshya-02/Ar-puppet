@@ -1,17 +1,7 @@
-/* Landing-only palette: keep the studio and the dark theme unchanged. */
-:root[data-theme='light'] {
-  --bg: #e8e3dc;
-  --surface: #fff;
-  --raised: #ded8cf;
-  --ink: #17202a;
-  --muted: #424b56;
-  --line: #b6ada1;
-  --edge: #68645e;
-}
 nav,
 main,
 footer {
-  width: min(89%, 1376px);
+  width: min(89%, 1280px);
   margin: auto;
 }
 nav,
@@ -28,25 +18,35 @@ footer {
 }
 .poster {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   align-items: center;
-  min-height: min(840px, calc(100svh - 88px));
   gap: clamp(24px, 4vw, 64px);
-  padding: 40px 0;
+  padding: clamp(32px, 5vw, 76px) 0;
+}
+.poster video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: clamp(14px, 1.6vw, 24px);
+  background: #000;
+  box-shadow: 0 12px 32px #0002;
 }
 .copy {
   position: relative;
   z-index: 1;
 }
 h1 {
-  max-width: 12ch;
-  font-size: clamp(40px, 5.2vw, 76px);
+  font-size: clamp(38px, 4.8vw, 70px);
   line-height: 1.025;
   letter-spacing: -0.078em;
   font-weight: 815;
 }
 em {
   position: relative;
+  display: block;
+  width: fit-content;
   color: light-dark(#075bbd, var(--red));
   font-style: italic;
 }
@@ -57,292 +57,37 @@ em::after {
   bottom: 1%;
   left: 1%;
   height: 12%;
-  background: light-dark(#bfd7ed, var(--wine));
+  background: light-dark(#e3e5e8, var(--wine));
   content: '';
   transform: rotate(-2deg);
 }
-/* The original opaque glyphs always remain visible. Only a decorative,
-   aria-hidden copy receives the clipped gradient, so a browser's clipping
-   quirks cannot erase italic letters or punctuation from the real title. */
-.title-sheen {
-  display: inline-grid;
-  grid-template-areas: 'title';
-  max-width: 100%;
-}
-h2.title-sheen {
-  display: grid;
-}
-.title-base,
-.title-glint {
-  grid-area: title;
-}
-.title-glint {
-  display: none;
-}
-@supports (background-clip: text) and (color: light-dark(white, black)) {
-  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-    .title-glint {
-      --title-highlight: light-dark(#d35400, #aebbc9);
-      display: block;
-      background-image: linear-gradient(
-        110deg,
-        transparent 37%,
-        var(--title-highlight) 50%,
-        transparent 63%
-      );
-      background-size: 300% 100%;
-      background-position: 100% 0;
-      background-clip: text;
-      color: transparent;
-      -webkit-text-fill-color: transparent;
-      pointer-events: none;
-      user-select: none;
-      animation: title-sheen 3s ease-in-out infinite;
-    }
-    em .title-glint {
-      --title-highlight: light-dark(#d35400, #ffe2e7);
-    }
-  }
-  @keyframes title-sheen {
-    0% {
-      background-position: 100% 0;
-    }
-    45%,
-    100% {
-      background-position: 0 0;
-    }
-  }
-}
 p {
   color: var(--muted);
-  line-height: 1.65;
-  font-weight: 450;
+  line-height: 1.55;
   text-wrap: pretty;
 }
 .copy p {
-  max-width: 37ch;
-  margin: 24px 8% 30px 0;
-  font-size: clamp(17px, 1.45vw, 21px);
-  letter-spacing: -0.012em;
+  max-width: 25em;
+  margin: 20px 0 26px;
+  font-size: clamp(17px, 1.4vw, 20px);
 }
 .primary {
   min-height: 58px;
   gap: 28px;
   padding: 0 26px;
   font-size: 18px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
 }
 .primary svg {
   width: 24px;
   height: 24px;
 }
-figure {
-  position: relative;
-  text-align: center;
-}
-.bill {
-  position: relative;
-  isolation: isolate;
-  width: min(100%, 62svh, 540px);
-  margin: auto;
-  aspect-ratio: 1;
-}
-.bill::before {
-  position: absolute;
-  z-index: -1;
-  inset: 10% 1% -1% 8%;
-  border-radius: 50%;
-  background: light-dark(#fff, var(--crimson));
-  box-shadow: -14px 12px 0 light-dark(#c3b9ac, var(--wine));
-  content: '';
-}
-.bill span::before,
-.bill span::after {
-  position: absolute;
-  top: 24%;
-  left: 1%;
-  width: 13%;
-  aspect-ratio: 1;
-  background: light-dark(#93897e, white);
-  clip-path: polygon(50% 0, 63% 36%, 100% 50%, 63% 62%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
-  content: '';
-  transform: rotate(-10deg);
-}
-.bill span::after {
-  top: 65%;
-  left: 91%;
-  width: 10%;
-  background: light-dark(#a99d90, var(--red));
-}
-.bill img {
-  position: absolute;
-  top: -4%;
-  left: -2%;
-  width: 104%;
-  height: auto;
-  pointer-events: none;
-}
-.bill img[aria-hidden='true'] {
-  opacity: 0;
-}
-figcaption {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  margin: 32px auto 0;
-  letter-spacing: -0.01em;
-}
-figcaption span {
-  display: flex;
-  min-width: 168px;
-  align-items: baseline;
-  justify-content: center;
-  gap: 12px;
-}
-figcaption small {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-figcaption button {
-  width: 44px;
-  height: 44px;
-  border-color: var(--edge);
-  border-radius: 50%;
-  font-size: 22px;
-  font-weight: 450;
-}
-main section:not(.poster) {
-  padding: 64px 0;
+.disclosure {
   border-top: 1px solid var(--line);
-}
-#demo h2,
-.disclosure summary h2 {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(30px, 3.6vw, 48px);
-  font-style: italic;
-  font-weight: 500;
-  line-height: 1.16;
-  letter-spacing: -0.035em;
-}
-#demo h2 {
-  margin-bottom: 18px;
-}
-#demo {
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-  align-items: center;
-  gap: clamp(32px, 6vw, 88px);
-}
-:root[data-theme='light'] #demo {
-  padding: clamp(18px, 2.8vw, 42px);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
-}
-.demo-media {
-  position: relative;
-  min-width: 0;
-}
-#demo video {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #181718;
-}
-#demo .demo-playback {
-  position: absolute;
-  left: 6px;
-  bottom: 6px;
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 7px;
-  border: 0;
-  border-radius: 50%;
-  background: rgb(0 0 0 / 42%);
-  background-clip: content-box;
-  color: #fff;
-  font-size: 14px;
-  line-height: 1;
-  text-shadow: 0 1px 3px #000;
-}
-#demo .demo-playback:hover {
-  background-color: rgb(0 0 0 / 65%);
-}
-#demo .demo-playback:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-.demo-copy {
-  max-width: 56ch;
-}
-.demo-intro {
-  max-width: 42ch;
-  font-size: 18px;
-}
-.demo-points {
-  display: grid;
-  gap: 16px 22px;
-  grid-template-columns: 1fr 1fr;
-  margin: 22px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.demo-points li {
-  min-width: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-.demo-points h3 {
-  margin-bottom: 5px;
-  font-size: 17px;
-  letter-spacing: -0.025em;
-  color: var(--ink);
-  color: light-dark(#075bbd, #f2c98a);
-}
-.mode-upcoming,
-.mode-device {
-  margin-left: 6px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 550;
-  letter-spacing: 0;
-}
-.demo-points p {
-  max-width: 48ch;
-  font-size: 15px;
-}
-.demo-workflow {
-  margin-top: 18px;
-  font-size: 15px;
-}
-main section[aria-label='Privacy information'] {
-  padding: 24px 0 18px;
-}
-:root[data-theme='light'] main section[aria-label='Privacy information'] {
-  border-top: 0;
-}
-:root[data-theme='light'] .disclosure {
-  padding: 0 clamp(12px, 2vw, 24px);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-:root[data-theme='light'] #theme,
-:root[data-theme='light'] .disclosure summary > span {
-  border-color: var(--edge);
 }
 .disclosure summary {
   display: flex;
-  min-height: 72px;
+  min-height: 88px;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -354,6 +99,8 @@ main section[aria-label='Privacy information'] {
 }
 .disclosure summary h2 {
   margin: 0;
+  font-size: clamp(22px, 2vw, 30px);
+  letter-spacing: -0.06em;
 }
 .disclosure summary > span {
   display: grid;
@@ -373,7 +120,7 @@ main section[aria-label='Privacy information'] {
   content: '\2212';
 }
 .disclosure-content {
-  padding: 0 56px 20px 0;
+  padding: 0 56px 28px 0;
 }
 .disclosure-content p {
   max-width: 78ch;
@@ -387,15 +134,7 @@ main section[aria-label='Privacy information'] {
 }
 footer {
   flex-wrap: wrap;
-  min-height: 64px;
-  padding: 10px 0;
   border-top: 1px solid var(--line);
-}
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 32px;
 }
 footer a {
   font-size: 15px;
@@ -422,32 +161,13 @@ footer a {
     width: 30px;
   }
   .poster {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 38px;
-    align-items: stretch;
-    min-height: 0;
-    padding: 30px 0 42px;
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 16px 0 32px;
   }
   h1 {
-    max-width: none;
-    min-width: 0;
-    font-size: clamp(2rem, 9.2vw, 3.375rem);
-    line-height: 1.08;
-    letter-spacing: -0.065em;
-    overflow-wrap: anywhere;
+    font-size: clamp(36px, 9.2vw, 54px);
   }
-  /* Separate the red title line without fragmenting its opaque italic words.
-     At larger text sizes the individual words can wrap naturally. */
-  h1 > .title-sheen,
-  h1 > em {
-    display: inline-grid;
-    width: fit-content;
-    max-width: 100%;
-  }
-  h1 > em {
-    display: block;
-  }
-
   .copy p {
     margin: 18px 0 22px;
     font-size: 16px;
@@ -456,60 +176,22 @@ footer a {
     min-height: 52px;
     font-size: 16px;
   }
-  .bill {
-    width: min(77vw, 360px);
-  }
-  figcaption {
-    gap: 8px;
-    margin-top: 28px;
-  }
-  main section:not(.poster) {
-    padding: 32px 0;
-  }
-  main section[aria-label='Privacy information'] {
-    padding: 20px 0 16px;
-  }
-  #demo h2 {
-    margin-bottom: 14px;
-  }
-  #demo {
-    grid-template-columns: 1fr;
-    gap: 32px;
-  }
-  .demo-copy {
-    max-width: none;
-  }
-  .demo-intro {
-    font-size: 16px;
-  }
-  .demo-points {
-    gap: 14px;
-    margin-top: 18px;
-    grid-template-columns: 1fr;
-  }
   .disclosure summary {
-    min-height: 64px;
+    min-height: 72px;
   }
   .disclosure summary h2 {
-    font-size: 30px;
+    font-size: 22px;
   }
   .disclosure-content {
-    padding: 0 0 18px;
+    padding: 0 0 24px;
   }
   footer {
-    min-height: 0;
-    align-items: flex-start;
-    gap: 8px;
-    flex-direction: column;
-    padding: 12px 0;
+    justify-content: space-between;
   }
-  .footer-links {
-    gap: 12px;
-  }
-  .footer-links a {
-    font-size: 13px;
-  }
-  footer .brand::before {
+  footer .brand {
     display: none;
+  }
+  footer a {
+    font-size: 13px;
   }
 }

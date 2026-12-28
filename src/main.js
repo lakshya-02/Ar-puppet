@@ -22,6 +22,7 @@ import {
   controls,
   clamp,
   compactPortrait,
+  adaptiveAlpha,
 } from './tracking.js'
 
 import {
@@ -505,11 +506,12 @@ function prepare(p, w, h, now, beatMs, popActive, popElapsed) {
   } else {
     p.alpha = 1
     const dt = dynamics.last === null ? 1000 / 60 : clamp(now - dynamics.last, 0, 66.7)
-    const t = 1 - Math.exp(-dt / (4 + p.smoothing * 0.85))
     p.dots = p.dots.map((pt, i) => {
       const dx = p.target[i].x - pt.x,
         dy = p.target[i].y - pt.y
-      if (Math.hypot(dx, dy) < 0.001) return p.target[i]
+      const distance = Math.hypot(dx, dy)
+      if (distance < 0.001) return p.target[i]
+      const t = adaptiveAlpha(dt, 6 + p.smoothing * 0.85, p.smoothing / 100, distance, 0.04, 0.2)
       schedule()
       return { x: pt.x + dx * t, y: pt.y + dy * t }
     })

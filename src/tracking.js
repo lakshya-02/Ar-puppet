@@ -203,10 +203,10 @@ export function controls(local, neutral, mapping, sensitivity) {
 // Large deliberate motion should not pay the same smoothing delay as
 // subpixel detector jitter. Adapt each control independently so moving one
 // finger does not amplify noise in the other four, nor change hand recovery.
-function adaptiveAlpha(dt, tau, smoothing, motion, quiet, fast) {
+export function adaptiveAlpha(dt, tau, smoothing, motion, quiet, fast) {
   const amount = clamp((motion - quiet) / (fast - quiet), 0, 1)
   const response = amount * amount * (3 - 2 * amount)
-  const agileTau = tau * (1 - 0.65 * (1 - smoothing * 0.6) * response)
+  const agileTau = 6 + (tau - 6) / (1 + 3 * response * (1 - smoothing * 0.35))
   return 1 - Math.exp(-dt / agileTau)
 }
 
