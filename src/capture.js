@@ -66,8 +66,9 @@ function trackWorker(video, count, clearHands, ready, result, failed) {
   const worker = new Worker(new URL('./landmarks.js', import.meta.url), { type: 'module' })
   let active = true
   let deadline = 0
-  const arm = () => {
-    deadline = setTimeout(failed, 50000)
+  const arm = (timeout = 50000) => {
+    clearTimeout(deadline)
+    deadline = setTimeout(failed, timeout)
   }
   arm()
   worker.onerror = worker.onmessageerror = () => {
@@ -92,8 +93,6 @@ function trackWorker(video, count, clearHands, ready, result, failed) {
     if (!active) return
     // Media time identifies a presented frame, unlike the advancing playback
     // clock. RAF-only browsers retain the existing currentTime fallback.
-    if (metadata && metadata.mediaTime === lastTime && video.currentTime - lastTime > 0.5)
-      return failed()
     latestTime = metadata?.mediaTime ?? video.currentTime
     nextFrame()
     void submitFrame()
@@ -124,6 +123,8 @@ function trackWorker(video, count, clearHands, ready, result, failed) {
     if (!active) return
     clearTimeout(deadline)
     if (data.error) return failed()
+    // A live WebKit stream can stop delivering frame callbacks or repeat stale metadata.
+    arm(2000)
     if (data.ready) {
       ready()
       nextFrame()

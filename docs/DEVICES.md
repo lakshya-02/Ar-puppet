@@ -13,6 +13,8 @@ Record build, browser and OS, camera type, display refresh, resolution, quality 
 
 ## iOS/iPadOS tracking diagnostics
 
+Expect worker inference when the browser supports workers, transferable image bitmaps and OffscreenCanvas. Missing capabilities, worker errors or stalled video callbacks switch tracking to the DOM detector. This fallback runs on the UI thread at up to 15 Hz. Note the active path when comparing devices.
+
 If the camera preview opens but puppets do not respond, tap **Tracking info** on the stage. The overlay shows local tracker Hz, input source (canvas or direct video), callback loop (rVFC or RAF), video dimensions and readiness, raw and usable hand counts, and tracked seats. If camera/model startup fails, the last diagnostic stays available behind the same button. Copy only these text counters and the browser/OS version; never send camera frames, device IDs, or raw landmarks.
 
 Interpretation:

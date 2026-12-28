@@ -1041,7 +1041,8 @@ export function createPuppet(canvas) {
       width = w
       height = h
       ratio = dpr
-      renderer.setDrawingBufferSize(w, h, ratio)
+      renderer.setPixelRatio(ratio)
+      renderer.setSize(w, h, false)
       camera.left = camera.bottom = 0
       camera.top = h / 100
       camera.right = w / 100

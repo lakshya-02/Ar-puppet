@@ -165,46 +165,50 @@ test('missing OffscreenCanvas uses the DOM detector without opening a worker', a
   assert.equal(f.received.length, 1)
 })
 
-test('worker error switches once to the lazy DOM detector and ignores terminated worker events', async (t) => {
-  const f = fixture(t)
-  let worker,
-    terminated = 0,
-    loads = 0
-  for (const [name, value] of Object.entries({
-    OffscreenCanvas: class {},
-    Worker: class {
-      constructor() {
-        worker = this
-      }
-      terminate() {
-        terminated++
-      }
-    },
-    createImageBitmap: async () => ({ close() {} }),
-  })) {
-    const original = Object.getOwnPropertyDescriptor(globalThis, name)
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value })
-    t.after(() =>
-      original ? Object.defineProperty(globalThis, name, original) : delete globalThis[name],
-    )
-  }
-  const stop = track(...f.args, async () => {
-    loads++
-    return f.value
+for (const failure of ['stalled video callbacks', 'worker error'])
+  test(failure + ' switches once to DOM tracking and ignores late results', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const f = fixture(t)
+    let worker,
+      terminated = 0,
+      loads = 0
+    for (const [name, value] of Object.entries({
+      OffscreenCanvas: class {},
+      Worker: class {
+        constructor() {
+          worker = this
+        }
+        terminate() {
+          terminated++
+        }
+      },
+      createImageBitmap: async () => ({ close() {} }),
+    })) {
+      const original = Object.getOwnPropertyDescriptor(globalThis, name)
+      Object.defineProperty(globalThis, name, { configurable: true, writable: true, value })
+      t.after(() =>
+        original ? Object.defineProperty(globalThis, name, original) : delete globalThis[name],
+      )
+    }
+    const stop = track(...f.args, async () => {
+      loads++
+      return f.value
+    })
+    t.after(stop)
+    worker.onmessage({ data: { ready: true } })
+    if (failure === 'stalled video callbacks') t.mock.timers.tick(2001)
+    else worker.onmessage({ data: { error: true } })
+    worker.onmessage({ data: { error: true } })
+    await new Promise((r) => setImmediate(r))
+    assert.equal(terminated, 1)
+    assert.equal(loads, 1)
+    assert.equal(f.counts().ready, 2)
+    await f.tick(80, 0.08)
+    assert.equal(f.received.length, 1)
+    stop()
+    assert.equal(f.counts().closes, 1)
+    assert.equal(f.counts().errors, 0)
   })
-  t.after(stop)
-  worker.onmessage({ data: { error: true } })
-  worker.onmessage({ data: { error: true } })
-  await new Promise((r) => setImmediate(r))
-  assert.equal(terminated, 1)
-  assert.equal(loads, 1)
-  assert.equal(f.counts().ready, 1)
-  await f.tick(80, 0.08)
-  assert.equal(f.received.length, 1)
-  stop()
-  assert.equal(f.counts().closes, 1)
-  assert.equal(f.counts().errors, 0)
-})
 
 test('a stalled video-frame callback switches once to bounded RAF without stale callbacks', async (t) => {
   const f = fixture(t)
