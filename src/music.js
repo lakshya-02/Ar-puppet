@@ -434,6 +434,30 @@ export class AudioEngine {
     })
     return true
   }
+  playTimpani(index, velocity) {
+    if (this.ctx?.state !== 'running') return
+    const ctx = this.ctx
+    const now = ctx.currentTime
+    const fundamental = index === 0 ? 98 : 130.81
+    for (const [ratio, level, decay] of [
+      [1, 0.32, 0.66],
+      [1.5, 0.12, 0.32],
+      [2.06, 0.055, 0.19],
+      [3.4, 0.04, 0.07],
+    ]) {
+      const mode = ctx.createOscillator()
+      const envelope = ctx.createGain()
+      mode.frequency.value = fundamental * ratio
+      envelope.gain.setValueAtTime(0.0005, now)
+      envelope.gain.exponentialRampToValueAtTime(level * velocity, now + 0.004)
+      envelope.gain.exponentialRampToValueAtTime(0.0005, now + decay)
+      mode.connect(envelope)
+      envelope.connect(this.output)
+      mode.onended = () => envelope.disconnect()
+      mode.start(now)
+      mode.stop(now + decay)
+    }
+  }
   playFoley(kind = 'land', strength = 0.5, folkBells = false) {
     if (this.ctx?.state !== 'running' || !this.output) return false
     const ctx = this.ctx

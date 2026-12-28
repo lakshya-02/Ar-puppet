@@ -80,6 +80,7 @@ const characterOffsets = {
     intensity: 4,
   },
   Guitarist: { weight: -5, stiffness: 12, damping: 7, elasticity: -8, jiggle: -7, intensity: -6 },
+  Timpanist: { weight: 6, stiffness: 16, damping: 12, elasticity: -10, jiggle: -9, intensity: -6 },
   Jester: { weight: -8, stiffness: 6, damping: -3, elasticity: -4, jiggle: 4 },
   Robot: {
     weight: -10,

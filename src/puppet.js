@@ -231,6 +231,7 @@ const costumes = {
   Jester: [indigo, sky, rose, skin],
   Robot: [sky, silver, black, silver],
   Guitarist: [surface(0x2a617b), denim, wood, skin],
+  Timpanist: [indigo, black, silver, skin],
 }
 
 function acoustic(body) {
@@ -435,6 +436,22 @@ function costume(root, name) {
         box(body, gold, s * 0.176, 0.43, 0.563, 0.402, 0.32, 0.14, 0.065).rotation.z = s * 0.44
       }
       ring(head, sky, 0.975, 0.667, 0.133)
+    } else if (name === 'Timpanist') {
+      box(body, white, 0, 0.33, 0.52, 0.48, 0.62, 0.07, 0.12)
+      box(body, black, 0, 0.54, 0.59, 0.34, 0.14, 0.1, 0.04)
+      for (const side of [-1, 1]) {
+        const radius = side < 0 ? 0.7 : 0.56
+        const drum = group(body)
+        drum.position.set(side * 0.91, -0.86, 1.06)
+        cylinder(drum, wood, radius, radius * 0.58, 0.5, -0.26, 24)
+        oval(drum, wood, 0, -0.44, 0, radius * 1.3, 0.65, radius * 1.3)
+        const head = group(drum)
+        head.rotation.x = 0.23
+        cylinder(head, white, radius, radius, 0.06, -0.03, 24)
+        ring(head, silver, radius, -0.045, 0.03)
+        cylinder(drum, black, 0.13, 0.18, 0.55, -0.99, 12)
+        cylinder(drum, silver, radius * 0.68, radius * 0.73, 0.08, -1.28, 18)
+      }
     } else {
       guitarRig = acoustic(body)
       oval(head, wood, 0, 0.928, 0, 1.042, 0.533, 0.936)
@@ -492,6 +509,10 @@ function makeLimb(root, i, name, parts) {
     )
 
     if (arm) {
+      if (name === 'Timpanist') {
+        mesh(tip, new T.CylinderGeometry(0.033, 0.033, 0.62, 10), wood, 0, -0.09, 0.08)
+        oval(tip, white, 0, -0.39, 0.08, 0.17, 0.14, 0.17)
+      }
       oval(tip, hand, 0, 0, 0, 0.392, 0.308, 0.275)
       oval(tip, hand, -s * 0.092, 0.181, 0.146, 0.135, 0.204, 0.141).rotation.z = s * 0.59
     } else {
@@ -529,6 +550,7 @@ function makeLimb(root, i, name, parts) {
       s * -0.54,
       arm ? s * 0.17 + move.y * s * 0.43 : (s < 0 ? -0.48 : -0.14) + move.x * 0.38,
     )
+    if (arm && name === 'Timpanist') tip.rotation.set(0, 0, 0)
     return tip.localToWorld(pin.set(s * 0.05, arm ? 0.14 : 0.19, 0.26))
   }
 }
@@ -820,6 +842,8 @@ export function buildActor(scene, name, parts) {
       dynamics,
       alpha,
       guitar,
+      timpani,
+      animation,
       specialtyTime,
       jesterInteraction,
       jesterLive,
@@ -868,6 +892,19 @@ export function buildActor(scene, name, parts) {
           0.94,
           new V(index === 0 ? -1 : 1, -1, 0),
         )
+      }
+    }
+    if (name === 'Timpanist') {
+      for (const [hand, index] of [
+        [0, 0],
+        [4, 1],
+      ]) {
+        const side = index === 0 ? -1 : 1
+        const lift = animation?.active ? 1 : (timpani?.lift(index, now) ?? 1)
+        const target = new V(side * 0.91, -0.4 + lift * 0.87, 0.98)
+          .applyQuaternion(body.quaternion)
+          .add(pose.origin)
+        pose.limbs[hand] = solve(pose.limbs[hand].start, target, 0.94, new V(side, -1, 0))
       }
     }
     if (name === 'Guitarist') {

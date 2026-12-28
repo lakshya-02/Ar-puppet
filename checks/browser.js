@@ -106,7 +106,7 @@ try {
   assert.match((await studioResponse).headers()['permissions-policy'], /microphone=\(self\)/)
   await page.waitForLoadState('networkidle')
   assert.equal(await page.title(), 'Puppet Studio')
-  assert.deepEqual(await $('#modes button').allTextContents(), ['Music', 'Solo', 'Duo'])
+  assert.deepEqual(await $('#modes button').allTextContents(), ['Music', 'Solo', 'Duo', 'Drums'])
   assert.equal(await $('.dot:visible').count(), 5)
   assert.equal(await $('#character').inputValue(), 'Guitarist')
   assert.equal(await $('#cast-label').innerText(), 'Guitarist')

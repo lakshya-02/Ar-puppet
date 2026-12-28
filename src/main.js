@@ -6,6 +6,7 @@ import { Timeline } from './timeline.js'
 import { SoloPop, popBeatMs } from './pop.js'
 import { drawHandFocus, handFocusRegion } from './hand-focus.js'
 import { StageCast, releasedCharacter, defaultCharacter, phoneProfile } from './stage-cast.js'
+import { Timpani, timpaniMapping } from './timpani.js'
 import { createRecording } from './recording.js'
 import { createVoiceController, voiceBlockReason } from './voice.js'
 import { Quality } from './quality.js'
@@ -155,6 +156,7 @@ function defaults(index) {
     parts: null,
     name: index ? 'B' : 'A',
     guitar: new Guitar(),
+    timpani: new Timpani(),
     character,
     animation: new Timeline(character),
     savedAnimations: new Map(),
@@ -210,6 +212,7 @@ function clearHands(preserveGreeting = false) {
     p.hand = new Hand()
     p.frame = null
     p.guitar.resetInput()
+    p.timpani.reset()
     p.guitar.lastHit = -Infinity
     p.folkState = null
     p.duoMotion = new DuoMotionGate()
@@ -330,8 +333,10 @@ for (const player of players)
     button.className = 'dot'
     button.style.setProperty('--color', colors[i])
     // Sample the gesture on input. A slow draw can miss a short strum completely.
-    function sampleGuitar(time) {
-      if (!session && player.character === 'Guitarist') readGuitar(player, player.target, neutral, time)
+    function sampleInstrument(time) {
+      if (session) return
+      if (player.character === 'Guitarist') readGuitar(player, player.target, neutral, time)
+      if (player.character === 'Timpanist') readTimpani(player, player.target, neutral, time)
     }
     function moveTo(x, y, time) {
       if (session || player.animation.active) return
@@ -349,13 +354,13 @@ for (const player of players)
         x: rx / (frame.scale * 3),
         y: ry / (frame.scale * 3),
       }
-      sampleGuitar(time)
+      sampleInstrument(time)
       schedule()
     }
     button.onpointerdown = (e) => {
-      if (player.character === 'Guitarist') soundOn()
+      if (player.character === 'Guitarist' || player.character === 'Timpanist') soundOn()
       else if (foley?.checked && !$('#mute').checked && stageCast.mode !== 'Music') void soundOn()
-      sampleGuitar(e.timeStamp)
+      sampleInstrument(e.timeStamp)
       button.setPointerCapture(e.pointerId)
     }
     button.onpointermove = (e) => {
@@ -369,9 +374,9 @@ for (const player of players)
       ]
       if (!delta) return
       e.preventDefault()
-      if (player.character === 'Guitarist') {
+      if (player.character === 'Guitarist' || player.character === 'Timpanist') {
         soundOn()
-        sampleGuitar(e.timeStamp)
+        sampleInstrument(e.timeStamp)
       }
       const frame = previewFrame(player, stage.clientWidth, stage.clientHeight)
       const current = frame.markers[i]
@@ -437,7 +442,8 @@ function updateStroke(player, now) {
   if (elapsed < 460) schedule()
 }
 function prepare(p, w, h, now, beatMs, popActive, popElapsed) {
-  const { hand, mapping, sensitivity } = p
+  const { hand, sensitivity } = p
+  const mapping = p.character === 'Timpanist' ? timpaniMapping : p.mapping
   p.now = now
   p.jesterLive = false
   let { dynamics } = p
@@ -580,6 +586,7 @@ function prepare(p, w, h, now, beatMs, popActive, popElapsed) {
       if (p.jesterInteraction.balls.some((ball) => ball.flight)) schedule()
     } else resetJesterInteraction(p.jesterInteraction)
   }
+  if (p.character === 'Timpanist' && p.timpani.drums.some(({ hit }) => now - hit < 160)) schedule()
   if (dynamics.moving) schedule()
 }
 function liveTracked(player, now) {
@@ -707,7 +714,8 @@ function draw(now) {
   updateAnimationUI()
 }
 function drawStrings(player, h) {
-  const { handles, crossbar, frame, ends, mapping, alpha, dynamics, animation } = player
+  const { handles, crossbar, frame, ends, alpha, dynamics, animation } = player
+  const mapping = player.character === 'Timpanist' ? timpaniMapping : player.mapping
   const size = session
     ? clamp((frame?.scale || 0) * 0.34, 9, 20)
     : clamp((frame?.scale || 0) * 0.3, stageCast.duo ? 12 : 16, 34)
@@ -996,6 +1004,12 @@ function play(p, event) {
   if (!audio.play(event) && !$('#mute').checked) message('Tap Music or a finger marker to enable sound.')
   schedule()
 }
+function readTimpani(player, local, neutral, now) {
+  if (player.animation.active) return player.timpani.reset()
+  player.timpani.read(local, neutral, now, (index, velocity) => {
+    if (!$('#mute').checked) audio.playTimpani(index, velocity)
+  })
+}
 function readGuitar(p, local, neutral, now, orientation) {
   if (p.animation.active) {
     p.guitar.resetInput()
@@ -1229,6 +1243,7 @@ function updateModeGuides() {
       Solo: stageCast.phone ? 'Right hand greets. Left hand dances.' : 'Open your palm to say hello.',
       Music: 'Move any finger to play.',
       Duo: 'Raise both hands to dance together.',
+      Drums: 'Curl the index or middle finger to strike. Lift to reset.',
     }[stageCast.mode]
   const description = $('#cast-description')
   if (description)
@@ -1238,12 +1253,15 @@ function updateModeGuides() {
         : 'Open your palm to say hello, then move your fingers to perform.',
       Music: 'Move any finger in any direction to play a tune.',
       Duo: 'Raise both hands to start a folk dance; move to lead it.',
+      Drums:
+        'Curl the index or middle finger. With the camera off, drag those markers down or use the arrow keys.',
     }[stageCast.mode]
 }
 function refresh() {
   updateStageToolsPlacement()
   updateModeGuides()
   const active = selected()
+  $('#mapping').hidden = active.character === 'Timpanist'
   selects.forEach((select, i) => (select.value = active.mapping[i]))
   for (const p of players) {
     if (p.crossbar) {
@@ -1257,9 +1275,10 @@ function refresh() {
         !!session || p.animation.active || !stageCast.cast.includes(p) || !$('#showMarkers').checked
     }
     p.handles.forEach(({ button, curve, line, pin }, i) => {
+      const mapping = p.character === 'Timpanist' ? timpaniMapping : p.mapping
       button.setAttribute(
         'aria-label',
-        p.name + ' · ' + fingers[i] + ' controls ' + parts[p.mapping[i]] + '. Use arrow keys to move.',
+        p.name + ' · ' + fingers[i] + ' controls ' + parts[mapping[i]] + '. Use arrow keys to move.',
       )
       button.disabled = !!session || p.animation.active
       button.hidden = !stageCast.cast.includes(p) || !$('#showMarkers').checked
@@ -1335,6 +1354,7 @@ function setMode(name, transition = null, unlock = true) {
       p.popState = null
       p.specialtyStarted = p.specialtyTime = null
       resetJesterInteraction(p.jesterInteraction)
+      p.timpani.reset()
     }
     if (name !== 'Music') $('#sound').open = false
     if (!stageCast.cast.some((p) => p.character === 'Guitarist') && !$('#backing').checked) stopAudio()
@@ -1349,6 +1369,7 @@ function setMode(name, transition = null, unlock = true) {
     unlock &&
     (((changed || name === 'Music') && stageCast.cast.some((p) => p.character === 'Guitarist')) ||
       name === 'Duo' ||
+      name === 'Drums' ||
       (name === 'Solo' && stageCast.phone))
   )
     soundOn()
@@ -1616,8 +1637,11 @@ function onHands(hands, sourceWidth, sourceHeight, processingMs, sampleTime) {
       player.guitar.resetInput()
       resetJesterInput(player.jesterInteraction)
     }
+    if (!hand.tracking || !hand.neutral || hand.recovering) player.timpani.reset()
     if (hand.tracking && hand.neutral) {
       count++
+      if (player.character === 'Timpanist' && !hand.recovering)
+        readTimpani(player, hand.pose.local, hand.neutral, now)
       if (player.character === 'Guitarist')
         readGuitar(player, hand.pose.local, hand.neutral, now, hand.pose)
       if (stageCast.mode !== 'Music' && player.recognize) {
@@ -1697,7 +1721,7 @@ async function start(previous = null, recovering = null, deviceId = null, side =
   cameraSource.disabled = true
   clearHands(!!previous || !!recovering)
   message()
-  if (!previous && !recovering && stageCast.cast.some((p) => p.character === 'Guitarist')) soundOn()
+  if (!previous && !recovering && ['Music', 'Drums'].includes(stageCast.mode)) soundOn()
   camera.querySelector('span').textContent = 'Stop camera'
   status.textContent = previous
     ? 'Switching camera…'

@@ -2,6 +2,7 @@ const defaults = {
   Music: ['Guitarist', 'Folk Dancer'],
   Solo: ['Street Star', 'Folk Dancer'],
   Duo: ['Kathputli', 'Folk Dancer'],
+  Drums: ['Timpanist', 'Folk Dancer'],
 }
 
 /**

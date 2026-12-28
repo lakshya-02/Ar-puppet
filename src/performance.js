@@ -5,6 +5,7 @@ export const characters = {
   'Street Star': { speed: 1.18, head: 1, width: 1, loose: true },
   Kathputli: { speed: 1, head: 0.94, width: 0.91, loose: true },
   'Folk Dancer': { speed: 1.32, head: 0.91, width: 0.95, loose: true },
+  Timpanist: { speed: 1.1, head: 0.95, width: 1 },
   Guitarist: { speed: 0.93, head: 0.97, width: 1.03 },
   Jester: { speed: 1.3, head: 1.11, width: 1.07 },
   Robot: { speed: 1.5, head: 0.91, width: 1.1 },
