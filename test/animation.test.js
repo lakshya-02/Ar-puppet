@@ -187,3 +187,16 @@ test('captured physics poses contain only authored scalar channels', () => {
   assert.equal(dynamics.last, 100)
   assert.equal(dynamics.points[0].vx, 4)
 })
+
+test('saved sequences keep stable performer identity across languages and legacy files', () => {
+  const sequence = createSequence(player.character)
+  sequence.keyframes.push(capturePose(player, 640, 480))
+  const load = () => parseSequence(JSON.stringify(sequence))
+  assert.equal(load().character, 'Street Star')
+  sequence.performerId = 'street-star'
+  assert.equal(load().character, 'Street Star')
+  sequence.character = 'street-star'
+  assert.equal(load().character, 'Street Star')
+  sequence.performerId = 'guitarist'
+  assert.throws(load, /performer/)
+})

@@ -2,6 +2,24 @@
 
 The desktop Chrome replay passed the timing and cancellation checks. Keep the encoder decision open until both phones have been measured.
 
+## Follow-up after the mobile picker
+
+Three fresh Chrome launches per build, using the same host, production preview, fixture and profile order. Values below are medians. The comparison starts at 501015c. The updated build includes the Phase 2 phone picker. The worker stall timeout was subsequently hardened and tested separately.
+
+| Profile            | First draw, ms | p95 frame interval, ms | Tracking, Hz |
+| ------------------ | -------------- | ---------------------- | ------------ |
+| Desktop            | 637 → 596      | 7.8 → 8.1              | 30 → 30      |
+| Pixel 5 viewport   | 269 → 236      | 7.8 → 7.9              | 30 → 30      |
+| iPhone 12 viewport | 249 → 215      | 45.3 → 7.8             | 15 → 30      |
+
+The first draw improved in every profile, though it still took longer than the earliest single run below. Desktop ran first and paid the initial graphics setup cost. Only compare a profile with its own baseline. The studio now shares fret geometry, uses fewer bevel segments and creates optional silk thread meshes on demand.
+
+Windows Playwright WebKit intermittently crashed during the Duo viewport change on both the baseline and the updated build. The Windows WebKit layout test now allows accelerated compositing. All assertions remain in place. This change affects the test runner only.
+
+Compatible phones now use worker inference with an explicit offscreen canvas. The DOM fallback remains capped at 15 Hz. The iPhone profile measured the worker path in Chrome. Actual Safari frame pacing, sustained recording performance, motion-to-display latency and OS sharing still require hardware testing.
+
+Run `node checks/phone.js` after building to test the mobile controls, simulated permission denial and retry, tab recovery, both languages, portrait and landscape, recording and a simulated file share. The test uses a fake camera and never sends a file.
+
 ## Studio profile
 
 Windows Chrome 160, local production build, Drums, two-hand Y4M camera fixture, five seconds after warm-up. Each pair shows the baseline at f5560c1 followed by the updated build. Mobile rows use Playwright viewport and user agent emulation on the same host.

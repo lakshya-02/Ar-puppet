@@ -14,7 +14,8 @@ The concept video contains generated imagery. Try the live studio to see the act
 
 ## What you can do
 
-- Play three modes with fixed casts: **Music** with Guitarist (default), **Solo** with Street Star, or **Duo** with Kathputli and Folk Dancer.
+- On desktop and tablet, choose **Music** with Guitarist (default), **Solo** with Street Star, **Duo** with Kathputli and Folk Dancer, or **Drums** with Timpanist.
+- On phones, choose Guitarist, Kathputli or Timpanist. Tap **Show gesture** for a demonstration or **हिन्दी** to switch languages. Street Star remains under **Advanced settings**.
 - In Music, move any finger to play a guitar melody. In Duo, track both hands for synchronized auto-dance and local folk backing after enabling sound.
 - Capture and edit pose keyframes, export sequences as JSON, and record videos without the editor controls. Camera frames are processed locally. Optional English voice cues require an explicit click and on-device speech recognition; microphone audio is not recorded.
 

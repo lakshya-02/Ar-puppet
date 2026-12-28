@@ -1,8 +1,82 @@
+export const performers = [
+  {
+    id: 'guitarist',
+    rig: 'Guitarist',
+    hi: 'गिटार वादक',
+    modes: ['Music'],
+    gesture: 'strum',
+    audio: 'guitar',
+    scene: 'concert',
+    tutorial: { en: 'Move any finger to play a note.', hi: 'सुर बजाने के लिए कोई भी उँगली हिलाएँ।' },
+  },
+  {
+    id: 'kathputli',
+    rig: 'Kathputli',
+    hi: 'कठपुतली',
+    modes: ['Dance', 'Duo'],
+    gesture: 'tilt',
+    audio: 'folk',
+    scene: 'rajasthan',
+    tutorial: {
+      en: 'Tilt your palm to sway. Move your fingers to lead the dance.',
+      hi: 'हथेली झुकाकर कठपुतली को झुलाएँ। उँगलियों से नृत्य को दिशा दें।',
+    },
+  },
+  {
+    id: 'timpanist',
+    rig: 'Timpanist',
+    hi: 'टिम्पनी वादक',
+    modes: ['Drums'],
+    gesture: 'curl',
+    audio: 'timpani',
+    scene: 'orchestra',
+    tutorial: {
+      en: 'Curl the index or middle finger to strike. Lift to reset.',
+      hi: 'तर्जनी या मध्यमा मोड़कर ढोल बजाएँ। फिर उँगली सीधी करें।',
+    },
+  },
+  {
+    id: 'street-star',
+    rig: 'Street Star',
+    hi: 'स्ट्रीट स्टार',
+    modes: ['Solo'],
+    gesture: 'wave',
+    audio: 'pop',
+    scene: 'street',
+    tutorial: {
+      en: 'Right hand greets. Left hand dances.',
+      hi: 'दायाँ हाथ दिखाकर नमस्ते करें। बायाँ हाथ दिखाकर नाचें।',
+    },
+  },
+  {
+    id: 'folk-dancer',
+    rig: 'Folk Dancer',
+    hi: 'लोक नर्तक',
+    modes: ['Duo'],
+    gesture: 'tilt',
+    audio: 'folk',
+    scene: 'rajasthan',
+    tutorial: { en: 'Raise both hands to dance together.', hi: 'साथ नाचने के लिए दोनों हाथ उठाएँ।' },
+  },
+]
+
+/** @param {string} key */
+export function performer(key) {
+  return performers.find(({ id, rig }) => key === id || key === rig)
+}
+/** @param {string} mode */
+export function modePerformer(mode) {
+  const actor = performers.find(({ modes }) => modes.includes(mode))
+  if (!actor) throw new Error('Unknown stage mode.')
+  return actor
+}
+
 const defaults = {
-  Music: ['Guitarist', 'Folk Dancer'],
-  Solo: ['Street Star', 'Folk Dancer'],
-  Duo: ['Kathputli', 'Folk Dancer'],
-  Drums: ['Timpanist', 'Folk Dancer'],
+  Music: [modePerformer('Music').rig, 'Folk Dancer'],
+  Solo: [modePerformer('Solo').rig, 'Folk Dancer'],
+  Duo: [modePerformer('Duo').rig, 'Folk Dancer'],
+  Dance: [modePerformer('Dance').rig, 'Folk Dancer'],
+  Drums: [modePerformer('Drums').rig, 'Folk Dancer'],
 }
 
 /**
@@ -18,7 +92,7 @@ export function phoneProfile(width, height, coarse) {
 
 /** @param {string} character */
 export function releasedCharacter(character) {
-  return Object.values(defaults).some((cast) => cast.includes(character))
+  return performer(character)?.rig === character
 }
 
 /** @param {number} index */
@@ -58,11 +132,11 @@ export class StageCast {
   /** @param {boolean} phone */
   setPhone(phone) {
     this.#phone = phone
-    return phone && this.duo ? this.switch('Music') : null
+    return this.allowsMode(this.#mode) ? null : this.switch('Music')
   }
   /** @param {string} name */
   allowsMode(name) {
-    return Object.hasOwn(defaults, name) && !(this.#phone && name === 'Duo')
+    return Object.hasOwn(defaults, name) && name !== (this.#phone ? 'Duo' : 'Dance')
   }
   get duo() {
     return this.#mode === 'Duo'
@@ -103,7 +177,7 @@ export class StageCast {
       )
       const memory = this.#memory.get(name)
       this.players.forEach((p, i) => {
-        p.assist = memory?.[i] || (name === 'Duo' ? 'Auto dance' : 'Manual')
+        p.assist = memory?.[i] || (name === 'Duo' ? 'Auto dance' : name === 'Dance' ? 'Dance' : 'Manual')
       })
       this.#mode = name
     }

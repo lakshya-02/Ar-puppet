@@ -58,7 +58,7 @@ try {
       })
     })
     await page.goto(server.resolvedUrls.local[0] + 'studio.html')
-    await page.locator('#modes').getByText('Drums').click()
+    await page.locator('[data-mode=Drums]').click()
     const marker = page.locator('.dot:visible').nth(1)
     for (let i = 0; i < 8; i++) {
       await marker.press(i < 4 ? 'ArrowDown' : 'ArrowUp')

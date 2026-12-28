@@ -5,7 +5,15 @@ import { keyframeTime, parseSequence, sampleSequence, sequenceDuration } from '.
 import { Timeline } from './timeline.js'
 import { SoloPop, popBeatMs } from './pop.js'
 import { drawHandFocus, handFocusRegion } from './hand-focus.js'
-import { StageCast, releasedCharacter, defaultCharacter, phoneProfile } from './stage-cast.js'
+import { setupPhone } from './phone.js'
+import {
+  performer,
+  modePerformer,
+  StageCast,
+  releasedCharacter,
+  defaultCharacter,
+  phoneProfile,
+} from './stage-cast.js'
 import { Timpani, timpaniMapping } from './timpani.js'
 import { createRecording } from './recording.js'
 import { createVoiceController, voiceBlockReason } from './voice.js'
@@ -192,6 +200,10 @@ const coarsePointer = matchMedia('(pointer: coarse)')
 const readPhone = () => phoneProfile(screen.width, screen.height, coarsePointer.matches)
 const stageCast = new StageCast(players, readPhone())
 const selected = () => stageCast.selected
+const phoneUI = setupPhone(stageCast, refresh)
+const { label } = phoneUI
+const modeFor = (button) =>
+  stageCast.phone && button.dataset.mode === 'Solo' ? 'Dance' : button.dataset.mode
 let voice, voiceTarget
 function setPlayerCharacter(player, character) {
   voice?.stop()
@@ -555,6 +567,7 @@ function prepare(p, w, h, now, beatMs, popActive, popElapsed) {
   if (
     perform(p, now, {
       duo: stageCast.duo,
+      soloFolk: stageCast.mode === 'Dance',
       tracked: liveTracked(p, now),
       motionActive: p.duoMotion.active(now),
       phoneSolo: stageCast.phone && stageCast.mode === 'Solo',
@@ -661,7 +674,7 @@ function draw(now) {
     h = stage.clientHeight
   if (!w || !h) return
   drawFocus(now, w, h)
-  const beatMs = stageCast.duo ? folkClock.sample(now) : null
+  const beatMs = stageCast.duo || stageCast.mode === 'Dance' ? folkClock.sample(now) : null
   audio.autoBacking(
     !document.hidden &&
       !$('#mute').checked &&
@@ -946,7 +959,10 @@ $('#save-sequence').onclick = () => {
   if (!sequence.keyframes.length) return
   if (sequenceUrl) URL.revokeObjectURL(sequenceUrl)
   sequenceUrl = URL.createObjectURL(
-    new Blob([JSON.stringify(sequence, null, 2)], { type: 'application/json' }),
+    new Blob(
+      [JSON.stringify({ ...sequence, performerId: performer(sequence.character)?.id }, null, 2)],
+      { type: 'application/json' },
+    ),
   )
   const slug =
     sequence.character
@@ -1236,24 +1252,26 @@ const stageToolsNext = stageTools.nextSibling
 function updateStageToolsPlacement() {
   const holder = $('#mobile-stage-tools')
   if (!holder) return
-  const external = portraitTools.matches && !stage.classList.contains('expanded')
-  const parent = external ? holder : stageToolsParent
+  const external = (portraitTools.matches || stageCast.phone) && !stage.classList.contains('expanded')
+  const parent = !external ? stageToolsParent : portraitTools.matches ? holder : $('aside')
   if (stageTools.parentElement !== parent) {
     const focused = stageTools.contains(document.activeElement) ? document.activeElement : null
-    if (external) {
+    if (parent === holder) {
       holder.hidden = false
       holder.append(stageTools)
-    } else stageToolsParent.insertBefore(stageTools, stageToolsNext)
+    } else if (external) parent.prepend(stageTools)
+    else stageToolsParent.insertBefore(stageTools, stageToolsNext)
     focused?.focus({ preventScroll: true })
   }
-  holder.hidden = !external
+  holder.hidden = parent !== holder
 }
 portraitTools.addEventListener('change', updateStageToolsPlacement)
 function updateModeGuides() {
+  if (stageCast.phone) return
   const guide = $('#mode-guide')
   if (guide)
     guide.textContent = {
-      Solo: stageCast.phone ? 'Right hand greets. Left hand dances.' : 'Open your palm to say hello.',
+      Solo: 'Open your palm to say hello.',
       Music: 'Move any finger to play.',
       Duo: 'Raise both hands to dance together.',
       Drums: 'Curl the index or middle finger to strike. Lift to reset.',
@@ -1261,9 +1279,7 @@ function updateModeGuides() {
   const description = $('#cast-description')
   if (description)
     description.textContent = {
-      Solo: stageCast.phone
-        ? 'Show your right palm to greet or nod; show your left to dance.'
-        : 'Open your palm to say hello, then move your fingers to perform.',
+      Solo: 'Open your palm to say hello, then move your fingers to perform.',
       Music: 'Move any finger in any direction to play a tune.',
       Duo: 'Raise both hands to start a folk dance; move to lead it.',
       Drums:
@@ -1302,9 +1318,13 @@ function refresh() {
     })
   }
   for (const b of $('#modes').children) {
-    const allowed = stageCast.allowsMode(b.textContent)
+    const mode = modeFor(b)
+    const allowed = stageCast.allowsMode(mode)
+    const actor = modePerformer(mode)
+    const title = stageCast.phone && allowed ? (phoneUI.isHindi() ? actor.hi : actor.rig) : mode
+    if (b.textContent !== title) b.textContent = title
     b.hidden = b.disabled = !allowed
-    b.setAttribute('aria-pressed', b.textContent === stageCast.mode)
+    b.setAttribute('aria-pressed', mode === stageCast.mode)
   }
   for (const b of $('#players').children)
     b.setAttribute('aria-pressed', b === $('#players').children[stageCast.editing])
@@ -1322,6 +1342,7 @@ function refresh() {
   $('#actions').hidden = stageCast.mode === 'Music'
   $('#theatre').hidden = !stageCast.duo
   $('#cast-label').textContent = stageCast.cast.map((p) => p.character).join(' + ')
+  phoneUI.update()
   $('#character').value = active.character
   autoDanceOption.hidden = autoDanceOption.disabled = !stageCast.duo
   $('#assist').value = active.assist
@@ -1386,7 +1407,7 @@ function setMode(name, transition = null, unlock = true) {
       (name === 'Solo' && stageCast.phone))
   )
     soundOn()
-  if (!session) status.textContent = 'Camera off'
+  if (!session) label(status, 'Camera off')
   if (castChanged) clearHands()
   for (const p of players) setPlayerCharacter(p, p.character)
   refresh()
@@ -1403,7 +1424,8 @@ function updateDeviceProfile() {
 }
 window.addEventListener('resize', updateDeviceProfile)
 coarsePointer.addEventListener('change', updateDeviceProfile)
-for (const b of $('#modes').children) b.onclick = () => setMode(b.textContent)
+for (const b of $('#modes').children) b.onclick = () => setMode(modeFor(b))
+$('#mascot').onclick = () => setMode('Solo')
 Array.from($('#players').children).forEach(
   (b, i) =>
     (b.onclick = () => {
@@ -1445,7 +1467,7 @@ expand.onclick = () => {
   const full = stage.classList.toggle('expanded')
   updateStageToolsPlacement()
   $('header').inert = full
-  expand.title = full ? 'Exit expanded stage' : 'Expand stage'
+  expand.title = phoneUI.translate(full ? 'Exit expanded stage' : 'Expand stage')
   expand.setAttribute('aria-label', expand.title)
   expand
     .querySelector('path')
@@ -1461,17 +1483,17 @@ document.addEventListener('keydown', (e) => {
 function message(text = '') {
   clearTimeout(feedback)
   notice.hidden = !text
-  notice.textContent = text
+  label(notice, text)
 }
 function setCleanPreview(clean) {
   stage.classList.toggle('clean-preview', clean)
   $('#clean-preview').setAttribute('aria-pressed', String(clean))
-  $('#clean-preview').textContent = clean ? 'Edit preview' : 'Clean preview'
+  label($('#clean-preview'), clean ? 'Edit preview' : 'Clean preview')
 }
 function resetRecordingControls() {
   updateVoiceUI()
   $('#record-video').disabled = false
-  $('#record-video').textContent = 'Record video'
+  label($('#record-video'), 'Record video')
   $('#clean-preview').disabled = false
   if (cleanBeforeRecording !== undefined) setCleanPreview(cleanBeforeRecording)
   cleanBeforeRecording = undefined
@@ -1480,7 +1502,7 @@ function recordingError(active, error) {
   if (recording !== active) return
   recording = null
   resetRecordingControls()
-  $('#recording-status').textContent = error instanceof Error ? error.message : 'Could not record video.'
+  label($('#recording-status'), error instanceof Error ? error.message : 'Could not record video.')
 }
 async function stopRecording() {
   const active = recording
@@ -1501,7 +1523,19 @@ async function stopRecording() {
       new Date().toISOString().replace(/[:.]/g, '-') +
       ((active.mimeType || blob.type).includes('mp4') ? '.mp4' : '.webm')
     link.hidden = false
-    $('#recording-status').textContent = 'Video ready. Download it when you are ready.'
+    const share = $('#share-video')
+    share.hidden = !stageCast.phone
+    share.onclick = async () => {
+      try {
+        const files = [new File([blob], link.download, { type: blob.type.split(';')[0] })]
+        if (!navigator.canShare?.({ files })) throw Error()
+        await navigator.share({ files })
+      } catch (error) {
+        if (error.name !== 'AbortError')
+          label($('#recording-status'), 'Sharing unavailable. Download the video instead.')
+      }
+    }
+    label($('#recording-status'), 'Video ready. Download it when you are ready.')
   } catch (error) {
     recordingError(active, error)
   }
@@ -1533,9 +1567,11 @@ $('#record-video').onclick = () => {
     cleanBeforeRecording = stage.classList.contains('clean-preview')
     setCleanPreview(true)
     $('#clean-preview').disabled = true
-    $('#record-video').textContent = 'Stop recording'
-    $('#recording-status').textContent =
-      'Recording locally. Editing guides are excluded; microphone audio is not recorded.'
+    label($('#record-video'), 'Stop recording')
+    label(
+      $('#recording-status'),
+      'Recording locally. Editing guides are excluded; microphone audio is not recorded.',
+    )
     updateVoiceUI()
     const active = recording
     active.start().catch((error) => recordingError(active, error))
@@ -1546,8 +1582,10 @@ $('#record-video').onclick = () => {
     } catch {}
     recording = null
     resetRecordingControls()
-    $('#recording-status').textContent =
-      error instanceof Error ? error.message : 'Could not start video recording.'
+    label(
+      $('#recording-status'),
+      error instanceof Error ? error.message : 'Could not start video recording.',
+    )
   }
 }
 calibrate.onclick = () => {
@@ -1614,12 +1652,13 @@ function stop(error) {
   trackingInfo.hidden = !lastTrackingReport
   $('#debug').checked = false
   $('#debug').onchange()
-  for (const player of players) if (player.assist !== 'Auto dance') player.assist = 'Manual'
+  for (const player of players)
+    if (player.assist !== 'Auto dance' && stageCast.mode !== 'Dance') player.assist = 'Manual'
   calibrate.disabled = true
   stage.classList.remove('live', 'tracked', 'camera-transition')
   cameraSource.hidden = true
-  status.textContent = 'Camera off'
-  camera.querySelector('span').textContent = 'Start camera'
+  label(status, 'Camera off')
+  label(camera.querySelector('span'), error && stageCast.phone ? 'Retry camera' : 'Start camera')
   message(error)
   refresh()
 }
@@ -1690,8 +1729,7 @@ function onHands(hands, sourceWidth, sourceHeight, processingMs, sampleTime) {
   }
   stage.classList.toggle('tracked', count > 0)
   if (!count) lastFocusDraw = -Infinity
-  if (!count && stageCast.phone)
-    $('#mode-guide').textContent = 'Keep the entire open hand and wrist in view.'
+  if (!count && stageCast.phone) label($('#mode-guide'), 'Keep the entire open hand and wrist in view.')
   updateCalibration()
   const hand = selected().hand
   const needsRoom = (p) => p.frame?.fit < 0.25 && p.frame?.hangDepth > 0.55 && !p.animation.active
@@ -1714,7 +1752,7 @@ function onHands(hands, sourceWidth, sourceHeight, processingMs, sampleTime) {
         : hand.stable
           ? 'Hold still'
           : 'Show an open hand'
-  if (status.textContent !== text) status.textContent = text
+  label(status, text)
   schedule()
 }
 async function start(previous = null, recovering = null, deviceId = null, side = null) {
@@ -1735,12 +1773,11 @@ async function start(previous = null, recovering = null, deviceId = null, side =
   clearHands(!!previous || !!recovering)
   message()
   if (!previous && !recovering && ['Music', 'Drums'].includes(stageCast.mode)) soundOn()
-  camera.querySelector('span').textContent = 'Stop camera'
-  status.textContent = previous
-    ? 'Switching camera…'
-    : recovering
-      ? 'Restoring camera…'
-      : 'Allow camera access'
+  label(camera.querySelector('span'), 'Stop camera')
+  label(
+    status,
+    previous ? 'Switching camera…' : recovering ? 'Restoring camera…' : 'Allow camera access',
+  )
   stage.classList.add('live', 'camera-transition')
   refresh()
   try {
@@ -1784,7 +1821,7 @@ async function start(previous = null, recovering = null, deviceId = null, side =
     if (session !== current) return
     cameraDiagnostic = 'camera: video started'
     stage.classList.remove('camera-transition')
-    status.textContent = 'Loading hand tracker'
+    label(status, 'Loading hand tracker')
     current.dispose = track(
       video,
       () => stageCast.cast.length,
@@ -1792,7 +1829,7 @@ async function start(previous = null, recovering = null, deviceId = null, side =
         if (session === current) clearHands(true)
       },
       () => {
-        status.textContent = 'Show an open hand'
+        label(status, 'Show an open hand')
         if (recovering) {
           message('Could not switch cameras. Restored the previous view.')
           feedback = setTimeout(() => message(), 4000)
@@ -1808,7 +1845,11 @@ async function start(previous = null, recovering = null, deviceId = null, side =
           cameraSource.hidden = current.devices.length < 2
           cameraSource.disabled = current.devices.length < 2
           flip.hidden = !available
-          flip.title = current.next === 'user' ? 'Switch to front camera' : 'Switch to rear camera'
+          flip.title = phoneUI.isHindi()
+            ? phoneUI.translate('Switch camera')
+            : current.next === 'user'
+              ? 'Switch to front camera'
+              : 'Switch to rear camera'
           flip.setAttribute('aria-label', flip.title)
         })
       },
@@ -1885,6 +1926,7 @@ window.addEventListener('pagehide', () => {
   recording?.cancel()
   recording = null
   if (recordingUrl) URL.revokeObjectURL(recordingUrl)
+  $('#share-video').onclick = null
   if (sequenceUrl) URL.revokeObjectURL(sequenceUrl)
   stop()
 })

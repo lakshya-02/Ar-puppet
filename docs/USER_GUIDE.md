@@ -13,6 +13,16 @@ npm run dev
 
 Open the localhost URL printed by Vite, normally http://localhost:5173/. The page needs a server, so opening index.html directly will not work. For a phone, serve the production build at the root of a trusted HTTPS origin accessible from the phone. A plain HTTP LAN address generally blocks camera access.
 
+## Phone free play
+
+Choose a performer at the top. **Guitarist** plays notes as you move your fingers. **Kathputli** dances while you direct the puppet by tilting the palm and moving your fingers. **Timpanist** uses the index and middle fingers for separate drums. Straighten each finger before the next hit. **Street Star** remains under **Advanced settings**. Duo requires a tablet or desktop.
+
+Tap **Show gesture** to see a move. **Replay gesture** repeats it. Reduced motion keeps the illustration still. **हिन्दी** and **English** switch the phone controls and guidance without changing your performer. The browser remembers the language when storage is available. Some advanced editing tools remain in English.
+
+Try dragging the dots without a camera, or choose **Start camera** to perform over live video. If access is denied, allow camera access in the site's browser settings and press **Retry camera**. Leaving the tab releases the camera. Restart it when you return.
+
+After **Stop recording**, choose **Share** to open the device share sheet. If the browser cannot share that file, choose **Download video**. Save the take before leaving the page. Saved pose files keep the original character name and a language-independent performer ID. Older files still open in the matching mode and performer slot.
+
 ## Play
 
 1. Choose **Launch Studio**. With the camera off, drag a dot with a mouse or touch. You can also Tab to a dot and use the arrow keys. The preview starts with one knee raised.
@@ -29,6 +39,7 @@ Use the sun or moon to switch between Light and Dark. The theme persists. On dev
 | ----- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Solo  | Either hand drives Street Star.                                                                                                 |
 | Music | Either hand drives Guitarist. Move any finger to play the melody.                                                               |
+| Drums | Curl your index and middle fingers to strike separate timpani. Lift each finger to prepare the next stroke.                     |
 | Duo   | Left hand drives Kathputli; right hand drives Folk Dancer. Both start in Auto dance. Use A/B to edit each performer's settings. |
 
 The cast is fixed to each mode. Calibration, motion and finger assignments belong to the selected performer. Camera, backdrop, audio output and visibility are shared. A change between one and two hands starts fresh calibration; open both hands and let them settle.

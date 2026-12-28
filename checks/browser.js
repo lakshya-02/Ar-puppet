@@ -310,7 +310,14 @@ try {
   assert.ok(sequencePath)
   const sequenceFile = await readFile(sequencePath, 'utf8')
   assert.equal(JSON.parse(sequenceFile).keyframes.length, 2)
-  await $('#load-sequence').setInputFiles(sequencePath)
+  const legacy = JSON.parse(sequenceFile)
+  assert.equal(legacy.performerId, 'street-star')
+  delete legacy.performerId
+  await $('#load-sequence').setInputFiles({
+    name: 'legacy.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(legacy)),
+  })
   await page.getByText('Sequence loaded. Select a pose or press Play.').waitFor()
   assert.equal(await $('#keyframes li').count(), 2)
   await mode('Duo')
@@ -342,7 +349,7 @@ try {
   await $('#load-sequence').setInputFiles({
     name: 'unreleased.json',
     mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify({ ...JSON.parse(sequenceFile), character: 'Robot' })),
+    buffer: Buffer.from(JSON.stringify({ ...legacy, character: 'Robot' })),
   })
   await page.getByText(/character not released in this version/).waitFor()
   assert.equal(await $('#character').inputValue(), 'Guitarist')
@@ -1028,7 +1035,7 @@ try {
   }
   assert.equal(await pg('#cast-label').innerText(), 'Guitarist', 'phone defaults to Music')
   assert.ok(await pg('#modes').getByText('Duo', { exact: true }).isHidden())
-  await pg('#modes').getByText('Music', { exact: true }).click()
+  await pg('[data-mode=Music]').click()
   assert.ok(await pg('#play').isHidden())
   assert.ok(await pg('#volume').isHidden())
   assert.ok(await pg('#mute').isHidden())
@@ -1060,7 +1067,9 @@ try {
   assert.ok(new Set(played.flat()).size >= 5, 'actual phone gestures sound different note buffers')
   assert.ok(await pg('#play').isHidden())
   await pg('#camera').click()
-  await pg('#modes').getByText('Solo', { exact: true }).click()
+  if (!(await pg('#more-tools').evaluate((d) => d.open))) await pg('#more-tools > summary').click()
+  await pg('#mascot').click()
+  await pg('#more-tools > summary').click()
   // Physical handedness comes from detector labels, not display mirroring.
   // The right hand responds normally, the left starts exactly one pop loop.
   const phoneResponse = (value) =>
@@ -1109,14 +1118,16 @@ try {
   await phone.waitForFunction(
     () => window.gestureSources.filter((s) => s.loop && Math.abs(s.duration - 9.6) < 0.01).length === 3,
   )
-  await pg('#modes').getByText('Music', { exact: true }).click()
+  await pg('[data-mode=Music]').click()
   await phone.waitForFunction(
     () =>
       window.gestureSources.filter((s) => s.loop && Math.abs(s.duration - 9.6) < 0.01).at(-1).stops ===
       1,
   )
   await pg('#camera').click()
-  await pg('#modes').getByText('Solo', { exact: true }).click()
+  if (!(await pg('#more-tools').evaluate((d) => d.open))) await pg('#more-tools > summary').click()
+  await pg('#mascot').click()
+  await pg('#more-tools > summary').click()
   await phone.setViewportSize({ width: 844, height: 390 })
   assert.equal(await pg('#cast-label').innerText(), 'Street Star', 'rotation preserves chosen Solo mode')
   assert.ok(await pg('#modes').getByText('Duo', { exact: true }).isHidden())

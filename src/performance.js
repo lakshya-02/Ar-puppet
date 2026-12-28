@@ -664,7 +664,7 @@ function folkTransition(player, wanted, context, now) {
   // Only tracking loss fades the dance while keeping its last pose. Explicit
   // manual/mode/animation transitions clear it, rather than leaking an act.
   const allowed =
-    context.duo &&
+    (context.duo || context.soloFolk) &&
     ['Auto dance', 'Dance'].includes(player.assist) &&
     ['Kathputli', 'Folk Dancer'].includes(player.character) &&
     !player.animation?.active
@@ -793,7 +793,7 @@ export function perform(player, now, context = { duo: false, tracked: false, bea
   const folkDance =
     autoDance ||
     (!specialty &&
-      context.duo &&
+      (context.duo || context.soloFolk) &&
       player.assist === 'Dance' &&
       ['Kathputli', 'Folk Dancer'].includes(player.character) &&
       !player.animation?.active)

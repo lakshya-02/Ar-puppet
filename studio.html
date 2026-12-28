@@ -18,8 +18,10 @@
     <header>
       <h1><a class="brand" href="/">Puppet Studio</a></h1>
       <nav id="modes" aria-label="Performance mode">
-        <button aria-pressed="true">Music</button><button aria-pressed="false">Solo</button
-        ><button aria-pressed="false">Duo</button><button aria-pressed="false">Drums</button>
+        <button data-mode="Music" aria-pressed="true">Music</button
+        ><button data-mode="Solo" aria-pressed="false">Solo</button
+        ><button data-mode="Duo" aria-pressed="false">Duo</button
+        ><button data-mode="Drums" aria-pressed="false">Drums</button>
       </nav>
       <select id="camera-source" aria-label="Camera source" hidden></select>
       <button id="theme" aria-label="Dark theme" title="Toggle light and dark">
@@ -61,6 +63,7 @@
           <button id="clean-preview" type="button" aria-pressed="false">Clean preview</button>
           <button id="record-video" type="button">Record video</button>
           <a id="download-recording" hidden>Download video</a>
+          <button id="share-video" hidden>Share</button>
           <output id="recording-status" role="status" aria-live="polite"></output>
         </div>
         <div id="overlay">
@@ -92,6 +95,10 @@
       </section>
       <div id="mobile-stage-tools" hidden></div>
       <aside aria-label="Performance controls">
+        <div id="phone-tools" hidden>
+          <button id="show-move">Show gesture</button>
+          <button id="language" lang="hi">हिन्दी</button>
+        </div>
         <button id="panel" aria-expanded="true" aria-controls="controls">Controls</button>
         <div id="controls">
           <div class="heading"><h2>Performance</h2></div>
@@ -108,6 +115,7 @@
           >
           <details id="more-tools">
             <summary>Advanced settings</summary>
+            <button id="mascot" hidden>Street Star</button>
             <div class="advanced-character-tools">
               <div id="players" hidden>
                 <button>A · Left hand</button><button>B · Right hand</button>
@@ -368,6 +376,21 @@
     </main>
     <dialog id="instructions" aria-labelledby="guide">
       <h2 id="guide">How to use</h2>
+      <div id="hand-cue" hidden>
+        <svg viewBox="0 0 140 130" aria-hidden="true">
+          <g fill="currentColor">
+            <rect x="42" y="56" width="74" height="61" rx="27" />
+            <rect x="30" y="53" width="17" height="52" rx="8" transform="rotate(-34 38 79)" />
+            <rect class="index" x="42" y="18" width="16" height="56" rx="8" />
+            <rect class="middle" x="61" y="6" width="16" height="68" rx="8" />
+            <rect x="80" y="14" width="16" height="60" rx="8" />
+            <rect x="99" y="31" width="17" height="45" rx="8" />
+          </g>
+        </svg>
+        <strong></strong>
+        <p id="phone-help"></p>
+        <button id="replay-move">Replay gesture</button>
+      </div>
       <ol>
         <li><strong>Preview.</strong> Drag dots or focus them and use arrow keys.</li>
         <li>

@@ -14,7 +14,10 @@ async function check(type) {
           channel: process.env.PUPPET_BROWSER || 'chrome',
           args: ['--enable-unsafe-swiftshader', '--use-fake-device-for-media-stream'],
         }
-      : {},
+      : type === webkit && process.platform === 'win32'
+        ? // Windows WebKit intermittently crashes resizing the Duo canvas with compositing disabled.
+          { ignoreDefaultArgs: ['--disable-accelerated-compositing'] }
+        : {},
   )
   try {
     const p = await browser.newPage({ viewport: { width: 1366, height: 768 }, colorScheme: 'light' })
@@ -325,15 +328,21 @@ async function check(type) {
           await device.waitForFunction(() => document.querySelector('.dot')?.style.left)
           assert.deepEqual(
             await modes.allTextContents(),
-            phone ? ['Music', 'Solo', 'Drums'] : ['Music', 'Solo', 'Duo', 'Drums'],
+            phone ? ['Guitarist', 'Kathputli', 'Timpanist'] : ['Music', 'Solo', 'Duo', 'Drums'],
           )
-          assert.equal(await device.locator('#modes button[aria-pressed="true"]').innerText(), 'Music')
+          assert.equal(
+            await device.locator('#modes button[aria-pressed="true"]').innerText(),
+            phone ? 'Guitarist' : 'Music',
+          )
           assert.equal(await device.locator('#cast-label').innerText(), 'Guitarist')
           if (phone) {
-            await device.locator('#modes').getByText('Solo', { exact: true }).click()
+            await device.locator('#modes').getByText('Kathputli', { exact: true }).click()
             await device.setViewportSize({ width: 844, height: 390 })
-            assert.deepEqual(await modes.allTextContents(), ['Music', 'Solo', 'Drums'])
-            assert.equal(await device.locator('#modes button[aria-pressed="true"]').innerText(), 'Solo')
+            assert.deepEqual(await modes.allTextContents(), ['Guitarist', 'Kathputli', 'Timpanist'])
+            assert.equal(
+              await device.locator('#modes button[aria-pressed="true"]').innerText(),
+              'Kathputli',
+            )
           }
           assert.ok(await device.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
         } finally {

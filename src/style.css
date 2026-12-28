@@ -1,4 +1,87 @@
 /* Studio chrome follows the landing palette; the performance canvas remains unchanged. */
+#phone-tools:not([hidden]) {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+#phone-tools button,
+#hand-cue button,
+#mascot {
+  min-height: 44px;
+}
+#hand-cue:not([hidden]) ~ :is(ol, p) {
+  display: none;
+}
+#hand-cue svg {
+  display: block;
+  width: 128px;
+  height: 124px;
+  margin: 16px auto;
+  overflow: visible;
+  color: var(--ink);
+}
+#hand-cue [data-move='curl'] :is(.index, .middle),
+#hand-cue [data-move='strum'] .index {
+  fill: var(--brand);
+}
+#hand-cue :is(.index, .middle) {
+  transform-origin: center bottom;
+  transform-box: fill-box;
+}
+body:has(#phone-tools:not([hidden])) #stage:not(.live) #mode-guide,
+body:has(#phone-tools:not([hidden])) .keyboard-hint,
+aside > #stage-tools #hint {
+  display: none;
+}
+aside > #stage-tools {
+  position: static;
+  translate: none;
+  max-width: 100%;
+  padding: 0;
+}
+aside > #stage-tools button,
+aside > #stage-tools a {
+  min-height: 44px;
+}
+#hand-cue button {
+  margin-top: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-move='curl'] :is(.index, .middle) {
+    animation: curl 1.6s 2;
+  }
+  [data-move='curl'] .middle {
+    animation-delay: 0.8s;
+  }
+  [data-move='strum'] .index {
+    animation: strum 0.85s 3;
+  }
+  [data-move='tilt'],
+  [data-move='wave'] {
+    animation: tilt 1.5s 2;
+  }
+}
+@keyframes curl {
+  25% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes strum {
+  50% {
+    transform: rotate(-28deg);
+  }
+}
+@keyframes tilt {
+  25% {
+    transform: rotate(-20deg);
+  }
+  75% {
+    transform: rotate(20deg);
+  }
+}
 :root[data-theme='light'] {
   --bg: #e8e3dc;
   --surface: #fff;

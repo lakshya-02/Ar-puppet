@@ -1,3 +1,4 @@
+import { performer } from './stage-cast.js'
 export const animationVersion = 1
 export const defaultTransition = 1000
 export const maximumKeyframes = 200
@@ -157,9 +158,12 @@ export function parseSequence(source) {
     value.keyframes.length > maximumKeyframes
   )
     throw new Error(`Sequence must contain between 1 and ${maximumKeyframes} poses.`)
+  const actor = performer(value.character)
+  if (value.performerId !== undefined && (!actor || value.performerId !== actor.id))
+    throw new Error('Sequence performer does not match its character.')
   return {
     version: animationVersion,
-    character: value.character,
+    character: actor?.rig ?? value.character,
     keyframes: value.keyframes.map(
       /** @param {unknown} frame @param {number} index */
       (frame, index) => parseKeyframe(frame, index),
