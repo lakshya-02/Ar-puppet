@@ -139,7 +139,13 @@ test('focus enabled without a camera preserves the warm theatre backdrop', () =>
 })
 
 function recordingFixture(t, { stopThrows = false, releaseThrows = false, setupThrows = false } = {}) {
-  const context = { fillRect() {}, drawImage() {} }
+  let draws = 0
+  const context = {
+    fillRect() {},
+    drawImage() {
+      draws++
+    },
+  }
   let stops = 0,
     released = 0,
     starts = 0,
@@ -209,8 +215,21 @@ function recordingFixture(t, { stopThrows = false, releaseThrows = false, setupT
     })
   const counts = () => ({ starts, stops, released })
   if (setupThrows) return { create, counts }
-  return { recording: create(), finish: () => recorder.complete(), counts }
+  return { recording: create(), finish: () => recorder.complete(), counts, draws: () => draws }
 }
+
+test('capture stays at 30 Hz on a 144 Hz display and skips missed slots', async (t) => {
+  const { recording, finish, draws } = recordingFixture(t)
+  const result = recording.start()
+  for (let frame = 0; frame < 1440; frame++) recording.capture((frame * 1000) / 144)
+  assert.equal(draws(), 300)
+  recording.capture(15000)
+  recording.capture(15006)
+  assert.equal(draws(), 301)
+  recording.stop()
+  finish()
+  await result
+})
 
 test('stopping before the first rendered frame settles and releases recording resources', async (t) => {
   const { recording, counts } = recordingFixture(t)

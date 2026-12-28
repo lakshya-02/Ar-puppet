@@ -656,6 +656,7 @@ function drawFocus(now, width, height) {
 function draw(now) {
   animation = 0
   if (!render || camera.disabled) return
+  const playing = selected().animation.playing
   const w = stage.clientWidth,
     h = stage.clientHeight
   if (!w || !h) return
@@ -711,7 +712,9 @@ function draw(now) {
     'playing',
     stageCast.cast.some((p) => now - p.guitar.lastHit < 230),
   )
-  updateAnimationUI()
+  // Timeline edits refresh their own controls. Only playback advances them on a draw.
+  if (playing) updateAnimationUI()
+  else updateLiveControls(selected())
 }
 function drawStrings(player, h) {
   const { handles, crossbar, frame, ends, alpha, dynamics, animation } = player
@@ -813,9 +816,21 @@ function updateMotionStyleUI() {
     }
   }
 }
-function updateAnimationUI() {
+function updateLiveControls(player) {
   updateMotionStyleUI()
+  updateVoiceUI()
+  if (player.character === 'Jester') updateSpecialtyUI()
+  const unavailable = !!session && !player.hand.tracking
+  const capture = $('#capture-pose')
+  const duration = $('#pose-duration')
+  const disableCapture = !player.frame || (unavailable && !player.animation.active)
+  const disableDuration = unavailable && !player.animation.sequence.keyframes.length
+  if (capture.disabled !== disableCapture) capture.disabled = disableCapture
+  if (duration.disabled !== disableDuration) duration.disabled = disableDuration
+}
+function updateAnimationUI() {
   const player = selected()
+  updateLiveControls(player)
   const state = player.animation
   const sequence = state.sequence
   const total = sequenceDuration(sequence)
@@ -838,10 +853,7 @@ function updateAnimationUI() {
   $('#play-animation').disabled = sequence.keyframes.length < 2
   $('#play-animation').textContent = state.playing ? 'Pause' : 'Play'
   $('#live-controls').disabled = !state.active
-  updateSpecialtyUI()
-  updateVoiceUI()
-  $('#capture-pose').disabled = !player.frame || (!!session && !player.hand.tracking && !state.active)
-  $('#pose-duration').disabled = !sequence.keyframes.length && !!session && !player.hand.tracking
+  if (player.character !== 'Jester') updateSpecialtyUI()
   $('#delete-pose').disabled = state.selectedIndex < 0
   $('#clear-animation').disabled = !sequence.keyframes.length
   $('#undo-animation').disabled = !state.canUndo
@@ -1143,7 +1155,8 @@ function updateVoiceUI() {
   if (voiceButton.textContent !== labels[voice.state]) voiceButton.textContent = labels[voice.state]
   const reason = voiceIneligibleReason()
   const available = ['setup', 'ready'].includes(voice.state)
-  voiceButton.disabled = voice.state !== 'listening' && (!!reason || !available)
+  const disabled = voice.state !== 'listening' && (!!reason || !available)
+  if (voiceButton.disabled !== disabled) voiceButton.disabled = disabled
   const message = available && reason ? reason : voiceMessage
   if (voiceStatus.textContent !== message) voiceStatus.textContent = message
 }

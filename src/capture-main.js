@@ -26,7 +26,8 @@ export function trackOnMain(
   let active = true,
     busy = false,
     callback = 0,
-    lastRun = -Infinity
+    nextRun = -Infinity
+  const interval = 1000 / 15
   /** @type {string | null} */
   let lastFrame = null
   let width = 0,
@@ -127,13 +128,13 @@ export function trackOnMain(
       fail('main/frame-stalled')
       return
     }
-    // The fallback is synchronous inference on the UI thread: cap to 15
-    // frames/s, never catch up, and never process the same frame twice.
+    // Allow half a display frame of jitter. A strict elapsed-time comparison
+    // often drops every third camera frame on a nominal 30 Hz feed.
     if (
       !detector ||
       !context ||
       busy ||
-      now - lastRun < 1000 / 15 ||
+      now + 8 < nextRun ||
       frameKey === lastFrame ||
       video.readyState < 2 ||
       !video.videoWidth ||
@@ -143,7 +144,7 @@ export function trackOnMain(
     const current = detector
     busy = true
     lastFrame = frameKey
-    lastRun = now
+    nextRun = Math.max(nextRun, now - 8) + interval
     try {
       const numHands = count()
       if (limit !== numHands) {

@@ -171,7 +171,9 @@ export function createRecording({ stage, video, puppet, mirrored, theatre, handF
   const height = Math.max(2, Math.floor(stage.clientHeight / 2) * 2)
   canvas.width = width
   canvas.height = height
-  const stream = canvas.captureStream(30)
+  // Only draw at 30 Hz below. A second independent capture clock drops frames
+  // when the browser samples just before two successive compositor paints.
+  const stream = canvas.captureStream()
   // Cleanup may race camera shutdown or the closing audio context. Always
   // attempt every release; a stale track must not strand the final Blob promise.
   const releaseInputs = () => {
@@ -195,7 +197,7 @@ export function createRecording({ stage, video, puppet, mirrored, theatre, handF
   }
   /** @type {Blob[]} */
   const chunks = []
-  let lastDraw = -Infinity
+  let nextDraw = -Infinity
   let started = false
   let ending = false
   let settled = false
@@ -271,10 +273,10 @@ export function createRecording({ stage, video, puppet, mirrored, theatre, handF
           handFocus: handFocus?.(width, height) ?? null,
         })
         recorder.start(1000)
-        lastDraw = now
+        nextDraw = now + frameInterval
       }
       if (recorder.state !== 'recording') return
-      if (now - lastDraw >= frameInterval) {
+      if (now + 0.01 >= nextDraw) {
         drawComposite(context, {
           width,
           height,
@@ -284,7 +286,8 @@ export function createRecording({ stage, video, puppet, mirrored, theatre, handF
           theatre: theatre?.(),
           handFocus: handFocus?.(width, height) ?? null,
         })
-        lastDraw = now
+        // Keep the 30 Hz phase across display refresh rates. Skip missed slots after stalls.
+        nextDraw += (1 + Math.floor((now + 0.01 - nextDraw) / frameInterval)) * frameInterval
       }
     } catch (error) {
       fail(error instanceof Error ? error : new Error('Video recording failed.'))

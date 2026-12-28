@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Timpani replay test · Puppet Studio</title>
+    <style>
+      body {
+        color: #fff;
+        background: #11121b;
+        font: 16px/1.5 system-ui;
+        max-width: 640px;
+        margin: 20px auto;
+        padding: 0 16px;
+      }
+      canvas,
+      video {
+        display: block;
+        width: min(100%, 32vh);
+        aspect-ratio: 9/16;
+        margin: 12px auto;
+        border-radius: 12px;
+      }
+      button,
+      a {
+        display: inline-block;
+        padding: 10px;
+        margin: 3px;
+        border-radius: 8px;
+        background: #ffc960;
+        color: #17182d;
+        border: none;
+        font: inherit;
+      }
+      button:disabled {
+        opacity: 0.48;
+      }
+      [hidden] {
+        display: none;
+      }
+      output {
+        display: block;
+        margin: 12px 0;
+        white-space: pre-line;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Timpani replay test</h1>
+    <p>
+      Run a 15-second synthetic roll with sound. Replay the same take at higher resolution. Keep this tab
+      visible during each pass.
+    </p>
+    <button id="start">Record 720p</button>
+    <button id="replay" disabled>Render 1080p</button>
+    <button id="cancel" disabled>Cancel</button>
+    <output id="status" role="status">Ready</output>
+    <canvas width="720" height="1280" aria-label="Live timpani performance"></canvas>
+    <a id="original" hidden>Save original</a>
+    <a id="enhanced" hidden>Save replay</a>
+    <video hidden playsinline controls aria-label="Review the last completed take"></video>
+    <script type="module" src="./replay.js"></script>
+  </body>
+</html>

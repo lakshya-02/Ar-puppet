@@ -139,6 +139,17 @@ function fixture(t) {
   }
 }
 
+test('rounded 30 Hz camera timestamps sustain 15 Hz inference without bursts after a stall', async (t) => {
+  const f = fixture(t)
+  t.after(trackOnMain(...f.args, async () => f.value))
+  await new Promise((resolve) => setImmediate(resolve))
+  for (let i = 0; i < 60; i++) await f.tick(Math.round((i * 1000) / 30), i / 30)
+  assert.equal(f.received.length, 30)
+  await f.tick(3500, 3.5)
+  await f.tick(3533, 3.533)
+  assert.equal(f.received.length, 31)
+})
+
 test('DOM tracker processes one presented camera frame at a time at 15Hz, resets options and cleans up', async (t) => {
   const f = fixture(t)
   const stop = trackOnMain(...f.args, async () => f.value)
