@@ -12,13 +12,10 @@ import { trackOnMain } from './capture-main.js'
  * @param {(phase:string)=>void} [diagnostic]
  */
 export function track(video, count, clearHands, ready, result, failed, loadMain, diagnostic = () => {}) {
-  // iOS WebKit variants may lack worker WebGL, or MediaPipe may choose its
-  // document canvas fallback inside a worker based on the browser UA.
-  // Use the DOM-backed detector there, and recover once from unexpected
-  // worker/frame failures on other browsers.
+  // Older WebKit needs a DOM canvas. Newer phones can run inference off the UI thread.
   if (
     loadMain &&
-    (needsMainTracking(navigator) ||
+    (typeof OffscreenCanvas !== 'function' ||
       typeof Worker !== 'function' ||
       typeof createImageBitmap !== 'function')
   )
@@ -55,14 +52,6 @@ export function track(video, count, clearHands, ready, result, failed, loadMain,
     active = false
     dispose()
   }
-}
-
-/** @param {{userAgent?:string, platform?:string, maxTouchPoints?:number}} browser */
-export function needsMainTracking(browser) {
-  return (
-    /iPhone|iPad|iPod/i.test(browser.userAgent || '') ||
-    ((browser.maxTouchPoints || 0) > 1 && /Mac/i.test(browser.platform || browser.userAgent || ''))
-  )
 }
 
 /**
@@ -103,6 +92,8 @@ function trackWorker(video, count, clearHands, ready, result, failed) {
     if (!active) return
     // Media time identifies a presented frame, unlike the advancing playback
     // clock. RAF-only browsers retain the existing currentTime fallback.
+    if (metadata && metadata.mediaTime === lastTime && video.currentTime - lastTime > 0.5)
+      return failed()
     latestTime = metadata?.mediaTime ?? video.currentTime
     nextFrame()
     void submitFrame()

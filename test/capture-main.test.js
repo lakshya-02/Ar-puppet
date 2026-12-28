@@ -1,48 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { needsMainTracking, track } from '../src/capture.js'
+import { track } from '../src/capture.js'
 import { trackOnMain } from '../src/capture-main.js'
-
-test('iOS browser variants and desktop-mode iPad use local DOM tracking, Android and desktop retain worker', () => {
-  assert.equal(
-    needsMainTracking({
-      userAgent:
-        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile Safari/604.1',
-    }),
-    true,
-  )
-  assert.equal(
-    needsMainTracking({
-      userAgent:
-        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/131.0 Mobile Safari/604.1',
-    }),
-    true,
-  )
-  assert.equal(
-    needsMainTracking({
-      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X)',
-      platform: 'MacIntel',
-      maxTouchPoints: 5,
-    }),
-    true,
-  )
-  assert.equal(
-    needsMainTracking({
-      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X) Safari',
-      platform: 'MacIntel',
-      maxTouchPoints: 0,
-    }),
-    false,
-  )
-  assert.equal(
-    needsMainTracking({
-      userAgent: 'Mozilla/5.0 Android Chrome Mobile Safari',
-      platform: 'Linux armv8l',
-      maxTouchPoints: 5,
-    }),
-    false,
-  )
-})
 
 function fixture(t) {
   let callback,
@@ -196,12 +155,23 @@ test('stop while the lazy detector loads closes its eventual value without emitt
   assert.equal(f.counts().errors, 0)
 })
 
+test('missing OffscreenCanvas uses the DOM detector without opening a worker', async (t) => {
+  const f = fixture(t)
+  const stop = track(...f.args, async () => f.value)
+  t.after(stop)
+  await new Promise((r) => setImmediate(r))
+  assert.equal(f.counts().ready, 1)
+  await f.tick(80, 0.08)
+  assert.equal(f.received.length, 1)
+})
+
 test('worker error switches once to the lazy DOM detector and ignores terminated worker events', async (t) => {
   const f = fixture(t)
   let worker,
     terminated = 0,
     loads = 0
   for (const [name, value] of Object.entries({
+    OffscreenCanvas: class {},
     Worker: class {
       constructor() {
         worker = this

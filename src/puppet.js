@@ -45,7 +45,7 @@ function oval(parent, mat, x, y, z, w, h, d) {
   return m
 }
 function box(parent, mat, x, y, z, w, h, d, r) {
-  return mesh(parent, new RoundedBoxGeometry(w, h, d, 5, r), mat, x, y, z)
+  return mesh(parent, new RoundedBoxGeometry(w, h, d, 2, r), mat, x, y, z)
 }
 function line(parent, mat, r, points) {
   const path = new T.CatmullRomCurve3(points.map((p) => new V(...p)))
@@ -255,7 +255,8 @@ function acoustic(body) {
   for (let j = 0; j < 3; j++)
     for (const side of [-1, 1])
       oval(g, silver, 2.257 + 0.13 * j, 0.187 * side, 0.235, 0.045, 0.062, 0.043)
-  for (let j = 0; j < 10; j++) box(g, silver, 0.81 + j * 0.143, 0, 0.304, 0.013, 0.201, 0.014, 0.005)
+  const fret = new T.BoxGeometry(0.013, 0.201, 0.014)
+  for (let j = 0; j < 10; j++) mesh(g, fret, silver, 0.81 + j * 0.143, 0, 0.304)
   oval(g, binding, 0.176, 0, 0.3, 0.256, 0.256, 0.024)
   oval(g, gold, 0.176, 0, 0.317, 0.219, 0.219, 0.017)
   oval(g, black, 0.176, 0, 0.333, 0.195, 0.195, 0.015)
@@ -665,7 +666,7 @@ export function buildActor(scene, name, parts) {
     if (!materials.has(obj.material)) materials.set(obj.material, obj.material.clone())
     obj.material = materials.get(obj.material)
   })
-  const silken = buildSilkenThreads(scene)
+  let silken
   const ends = [],
     ends3d = [],
     crown = new V()
@@ -980,9 +981,10 @@ export function buildActor(scene, name, parts) {
       const attachWorld = mapping.map((partIdx) => ends3d[partIdx] || { x: x / 100, y: y / 100, z: 0 })
       const slackByFinger = mapping.map((partIdx) => dynamics.stringSlack?.[partIdx] || 0)
       dynamics.threads.update(anchorsWorld, attachWorld, slackByFinger, now ?? 0, dynamics.activeConfig)
-      silken.update(dynamics.threads.chains, !!silkenThreads, effectiveAlpha)
+      if (silkenThreads) silken ??= buildSilkenThreads(scene)
+      silken?.update(dynamics.threads.chains, !!silkenThreads, effectiveAlpha)
     } else {
-      silken.update(null, false, 0)
+      silken?.update(null, false, 0)
     }
 
     for (const pt of ends) pt.multiplyScalar(100)
@@ -990,7 +992,7 @@ export function buildActor(scene, name, parts) {
   }
 
   function dispose() {
-    silken.dispose()
+    silken?.dispose()
     scene.remove(root)
     shadowGeo.dispose()
     shadowMat.dispose()
@@ -1039,8 +1041,7 @@ export function createPuppet(canvas) {
       width = w
       height = h
       ratio = dpr
-      renderer.setPixelRatio(ratio)
-      renderer.setSize(w, h, false)
+      renderer.setDrawingBufferSize(w, h, ratio)
       camera.left = camera.bottom = 0
       camera.top = h / 100
       camera.right = w / 100

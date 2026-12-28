@@ -11,6 +11,7 @@ async function initialize() {
       },
       {
         baseOptions: { modelAssetPath: '/hand_landmarker.task', delegate },
+        canvas: new OffscreenCanvas(1, 1),
         runningMode: 'VIDEO',
         numHands: 2,
         minHandDetectionConfidence: 0.62,
